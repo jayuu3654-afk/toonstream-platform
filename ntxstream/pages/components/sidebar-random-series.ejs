@@ -1,0 +1,52 @@
+<% if (Array.isArray(randomSeries) && randomSeries.length) { %>
+
+<section class="wdgt-sidebar widget widget_list_movies_series movies">
+  <header class="section-header">
+    <div class="rw alg-cr jst-sb">
+      <h3 class="section-title">Random Series</h3>
+    </div>
+  </header>
+
+  <div class="aa-cn">
+    <div class="aa-tb hdd on">
+      <ul class="post-lst rw sm rcl2 rcl3a rcl4b rcl3c rcl4d rcl6e">
+
+        <% randomSeries.forEach(item => { %>
+          <li class="series type-series hentry">
+            <article class="post dfx fcl movies">
+
+              <header class="entry-header">
+                <h2 class="entry-title"><%= item.meta.title %></h2>
+
+                <% if (item.meta.rating) { %>
+                  <div class="entry-meta">
+                    <span class="vote">
+                      <span>TMDB</span> <%= item.meta.rating %>
+                    </span>
+                  </div>
+                <% } %>
+              </header>
+
+              <div class="post-thumbnail or-1">
+                <figure>
+                  <img
+                    loading="lazy"
+                    src="<%= item.images.poster %>"
+                    alt="Image <%= item.meta.title %>">
+                </figure>
+
+                <span class="watch btn sm">View Serie</span>
+                <span class="play fa-play"></span>
+              </div>
+
+              <a href="<%= item.url %>" class="lnk-blk"></a>
+            </article>
+          </li>
+        <% }) %>
+
+      </ul>
+    </div>
+  </div>
+</section>
+
+<% } %>

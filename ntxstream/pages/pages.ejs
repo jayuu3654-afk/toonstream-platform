@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <title><%= page.title %> - <%= siteName %></title>
+  <%- include("components/meta", {
+    title: page.seo?.title || page.title,
+    description: page.seo?.description || ""
+  }) %>
+
+</head>
+
+<body class="archive page">
+
+<div id="aa-wp" class="cont">
+
+  <%- include("components/header") %>
+  
+
+  <main class="main-site">
+    <article class="section page">
+
+      <header class="section-header">
+        <h1 class="section-title"><%= page.title %></h1>
+      </header>
+
+      <div class="entry-content">
+        <%- page.content %>
+      </div>
+
+    </article>
+  </main>
+
+
+
+</div>
+
+<%- include("components/footer") %>
+
+</body>
+</html>

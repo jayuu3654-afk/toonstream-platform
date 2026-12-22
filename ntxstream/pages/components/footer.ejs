@@ -1,0 +1,829 @@
+
+
+<button id="enableNotifications" class="notify-btn" style="display:none;" aria-label="Enable Notifications">
+    <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2a7 7 0 0 0-7 7v3.59L3.29 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .71-1.7L19 12.59V9a7 7 0 0 0-7-7zm0 20a3 3 0 0 0 2.83-2H9.17A3 3 0 0 0 12 22z"/>
+    </svg>
+</button>
+
+<footer class="ft tac">
+<%- include("./schedule") %>
+
+   <script>document.querySelectorAll('.custom-tab-item').forEach(tab=>{tab.addEventListener('click',function(){document.querySelectorAll('.custom-tab-item').forEach(item=>item.classList.remove('active'));this.classList.add('active');document.querySelectorAll('.custom-tab-pane').forEach(pane=>pane.classList.remove('active'));const tabName=this.getAttribute('data-tab');document.getElementById(tabName).classList.add('active')})})</script> 
+  <nav class="top dfxc alg-cr">
+    <ul class="menu dfx fwp fg1 jst-cr">
+
+      <% const footerMenu = [
+        { id: 5474, url: "/privacy-policy", text: "Privacy Policy", rel: "privacy-policy" },
+        { id: 5477, url: "/dmca", text: "DMCA" },
+        { id: 5475, url: "/contact-us", text: "Contact Us" },
+        { id: 5476, url: "/credits", text: "Credits" }
+      ]; %>
+
+      <% footerMenu.forEach(i => { %>
+        <li
+          id="menu-item-<%= i.id %>"
+          class="menu-item menu-item-type-post_type menu-item-object-page menu-item-<%= i.id %>">
+          <a
+            href="/page<%= i.url %>"
+            <%= i.rel ? `rel="${i.rel}"` : "" %>>
+            <%= i.text %>
+          </a>
+        </li>
+      <% }) %>
+
+    </ul>
+  </nav>
+
+  <nav class="kw"></nav>
+
+</footer>
+<center><p>
+ToonStream Does Not Share Any Files On own server. We only index links from internet which are hosted on third-party services. we index links just like google.</p><p>
+Copyright © ToonStream</p></center>
+
+        
+   
+      </div>
+      
+      <link rel='stylesheet' id='wpo_min-footer-0-css' href='/public/css/wpo-minify-footer-2cf310ec.min.css?v=2' type='text/css' media='all' />
+      <script type="text/javascript" src="/public/js/wpo-minify-footer-99262849.min.js" id="wpo_min-footer-0-js"></script>
+      <script type="text/javascript" src="/public/js/wpo-minify-footer-94703ab1.min.js" id="wpo_min-footer-1-js"></script>
+      
+      
+      
+      <script>
+document.addEventListener("DOMContentLoaded", function () {
+  const menuBtn = document.querySelector('.menu-btn');
+  const aaWrap = document.getElementById('aa-wp');
+
+  if (menuBtn && aaWrap) {
+    menuBtn.addEventListener('click', function () {
+      aaWrap.classList.toggle('on'); // Toggle visibility class
+    });
+  }
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const today = new Date().getDay(); 
+
+  const activeDay = days[today];
+
+  // Remove any existing active classes
+  document.querySelectorAll(".custom-tab-item").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".custom-tab-pane").forEach(el => el.classList.remove("active"));
+
+  // Activate current day tab and pane
+  const activeTab = document.querySelector(`.custom-tab-item[data-tab="${activeDay}"]`);
+  const activePane = document.getElementById(activeDay);
+
+  if (activeTab && activePane) {
+    activeTab.classList.add("active");
+    activePane.classList.add("active");
+  }
+
+  // Tab click handler
+  document.querySelectorAll('.custom-tab-item').forEach(tab => {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.custom-tab-item').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.custom-tab-pane').forEach(pane => pane.classList.remove('active'));
+
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    });
+  });
+});
+</script>
+
+      
+      <script>
+document.addEventListener("DOMContentLoaded", function () {
+	const path = window.location.pathname;
+
+	const isEpisode = path.includes('/episode/');
+	const isMovie = path.includes('/movies/');
+
+	
+	if (!isEpisode && !isMovie) return;
+
+	const article = document.querySelector("article.post.single");
+	if (!article) return;
+
+	const img = article.querySelector("figure img")?.getAttribute("src");
+	const title = article.querySelector(".entry-title")?.textContent?.trim();
+	const url = window.location.href;
+
+	if (!title || !img || !url) return;
+
+	let slug = null;
+	let season = null, episode = null;
+	let isSeries = false;
+
+	if (isEpisode) {
+		const slugPath = path.split('/episode/')[1]?.replace(/\/$/, '') || '';
+		const epMatch = slugPath.match(/(\d+)x(\d+)/);
+		if (epMatch) {
+			season = epMatch[1];
+			episode = epMatch[2];
+			slug = slugPath.replace(/-\d+x\d+$/i, '').toLowerCase(); // remove -1x2
+			isSeries = true;
+		}
+	}
+
+	if (isMovie) {
+		slug = url;
+		isSeries = false;
+	}
+
+	const item = {
+		slug,
+		title,
+		image: img,
+		url,
+		season,
+		episode,
+		isSeries,
+		time: Date.now()
+	};
+
+	let history = JSON.parse(localStorage.getItem("watch_history") || "[]");
+
+	
+	history = history.filter(i => i.slug !== item.slug);
+
+	
+	history.unshift(item);
+
+	
+	history = history.slice(0, 20);
+
+	localStorage.setItem("watch_history", JSON.stringify(history));
+});
+</script>
+<script>
+document.addEventListener(
+  "DOMContentLoaded",
+  function () {
+
+    const languageTabs =
+      document.querySelectorAll(
+        ".video-options [tab]"
+      );
+
+    const languageBoxes =
+      document.querySelectorAll(
+        ".video-options .lrt"
+      );
+
+    languageTabs.forEach(tab => {
+
+      tab.addEventListener(
+        "click",
+        function () {
+
+          const target =
+            this.getAttribute(
+              "tab"
+            );
+
+          /* REMOVE ACTIVE */
+
+          languageTabs.forEach(t => {
+
+            t.classList.remove(
+              "active"
+            );
+
+            t.classList.add(
+              "inactive"
+            );
+
+          });
+
+          languageBoxes.forEach(box => {
+
+            box.classList.remove(
+              "active"
+            );
+
+          });
+
+          /* ACTIVE CURRENT */
+
+          this.classList.remove(
+            "inactive"
+          );
+
+          this.classList.add(
+            "active"
+          );
+
+          const targetBox =
+            document.getElementById(
+              target
+            );
+
+          if (targetBox) {
+
+            targetBox.classList.add(
+              "active"
+            );
+          }
+        }
+      );
+
+    });
+
+  }
+);
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+
+    const lists =
+        document.querySelectorAll(
+            ".aa-tbs-video"
+        );
+
+    if (!lists.length) return;
+
+    const normalize = (text = "") =>
+        text
+            .toLowerCase()
+            .replace(/\s+/g, "")
+            .replace(/stream/gi, "")
+            .replace(/\-.*$/g, "")
+            .trim();
+
+    let serverConfig = [];
+
+    /* ================= FETCH SERVER CONFIG ================= */
+
+    try {
+
+        const res =
+            await fetch(
+                "/public/servers"
+            );
+
+        const data =
+            await res.json();
+
+        serverConfig =
+            Array.isArray(data?.data)
+                ? data.data
+                : [];
+
+    } catch (err) {
+
+        console.log(
+            "Server config fetch failed",
+            err
+        );
+    }
+
+    /* ================= CREATE MAP ================= */
+
+    const serverMap = {};
+
+    serverConfig.forEach(item => {
+
+        const key = normalize(
+            item.nickname ||
+            item.name
+        );
+
+        serverMap[key] = {
+
+            nickname:
+                item.nickname ||
+                item.name,
+
+            oldUrl:
+                item.oldUrl || "",
+
+            url:
+                item.url || "",
+
+            order:
+                Number(item.order || 999),
+
+            enabled:
+                item.enabled !== false
+        };
+    });
+
+    /* ================= GET ALL SERVER ITEMS ================= */
+
+    const serverItems =
+        Array.from(
+            document.querySelectorAll(
+                ".aa-tbs-video li"
+            )
+        );
+
+    /* ================= PROCESS SERVERS ================= */
+
+    const processed = serverItems
+        .map(li => {
+
+            const btn =
+                li.querySelector(
+                    ".btn"
+                );
+
+            const serverSpan =
+                li.querySelector(
+                    ".server"
+                );
+
+            const originalName =
+                serverSpan
+                    ?.textContent
+                    ?.trim() || "";
+
+            const normalizedName =
+                normalize(
+                    originalName
+                );
+
+            const config =
+                serverMap[
+                    normalizedName
+                ];
+
+            /* ================= HIDE ================= */
+
+            if (
+                !config ||
+                config.enabled === false
+            ) {
+
+                li.style.display =
+                    "none";
+
+                const targetId =
+                    btn
+                        ?.getAttribute(
+                            "href"
+                        )
+                        ?.replace(
+                            "#",
+                            ""
+                        );
+
+                const targetVideo =
+                    document.getElementById(
+                        targetId
+                    );
+
+                if (targetVideo) {
+
+                    targetVideo.style.display =
+                        "none";
+                }
+
+                return null;
+            }
+
+            /* ================= RENAME ================= */
+
+            if (
+                config.nickname &&
+                serverSpan
+            ) {
+
+                serverSpan.textContent =
+                    config.nickname;
+            }
+
+          /* ================= URL REPLACE ================= */
+
+            const targetId =
+                btn
+                    ?.getAttribute("href")
+                    ?.replace("#", "");
+
+            const targetVideo =
+                document.getElementById(targetId);
+
+            if (targetVideo) {
+
+                const iframe =
+                    targetVideo.querySelector("iframe");
+
+                if (iframe) {
+
+                    let currentUrl =
+                        iframe.dataset.src ||
+                        iframe.getAttribute("src") ||
+                        "";
+
+                    if (
+                        currentUrl &&
+                        config.oldUrl &&
+                        config.url &&
+                        currentUrl.includes(config.oldUrl)
+                    ) {
+
+                        const replacedUrl =
+                            currentUrl.replace(
+                                config.oldUrl,
+                                config.url
+                            );
+
+                        iframe.dataset.src =
+                            replacedUrl;
+
+                        iframe.src =
+                            replacedUrl;
+                    }
+                }
+            }
+
+            return {
+                li,
+                order:
+                    config.order ?? 999
+            };
+
+            })
+            .filter(Boolean);
+    /* ================= SORT ================= */
+
+    processed
+        .sort(
+            (a, b) =>
+                a.order -
+                b.order
+        )
+        .forEach(item => {
+
+            const parent =
+                item.li.closest(
+                    ".aa-tbs-video"
+                );
+
+            if (parent) {
+
+                parent.appendChild(
+                    item.li
+                );
+            }
+        });
+
+    /* ================= RENUMBER ================= */
+
+    const visibleItems =
+        Array.from(
+            document.querySelectorAll(
+                ".aa-tbs-video li"
+            )
+        ).filter(
+            li =>
+                li.style.display !==
+                "none"
+        );
+
+    visibleItems.forEach(
+        (li, index) => {
+
+            const num =
+                li.querySelector(
+                    ".btn span:not(.server)"
+                );
+
+            if (num) {
+
+                num.textContent =
+                    index + 1;
+            }
+        }
+    );
+
+    /* ================= PLAYER SWITCH ================= */
+
+    const serverButtons =
+        document.querySelectorAll(
+            ".aa-tbs-video .btn"
+        );
+
+    const videoOptions =
+        document.querySelectorAll(
+            ".video-player .video"
+        );
+
+    function activateServer(
+        button
+    ) {
+
+        serverButtons.forEach(
+            b =>
+                b.classList.remove(
+                    "on"
+                )
+        );
+
+        button.classList.add(
+            "on"
+        );
+
+        const targetId =
+            button
+                .getAttribute(
+                    "href"
+                )
+                ?.replace(
+                    "#",
+                    ""
+                );
+
+        videoOptions.forEach(v => {
+
+            v.classList.remove(
+                "on"
+            );
+
+            const iframe =
+                v.querySelector(
+                    "iframe"
+                );
+
+            if (iframe) {
+
+                if (
+                    iframe.src &&
+                    !iframe.dataset.src
+                ) {
+
+                    iframe.dataset.src =
+                        iframe.src;
+                }
+
+                iframe.src =
+                    "about:blank";
+            }
+        });
+
+        const targetVideo =
+            document.getElementById(
+                targetId
+            );
+
+        if (targetVideo) {
+
+            targetVideo.classList.add(
+                "on"
+            );
+
+            const iframe =
+                targetVideo.querySelector(
+                    "iframe"
+                );
+
+            if (
+                iframe &&
+                iframe.dataset.src
+            ) {
+
+                setTimeout(() => {
+
+                    iframe.src =
+                        iframe.dataset.src;
+
+                }, 100);
+            }
+        }
+
+        const serverText =
+            button.querySelector(
+                ".server"
+            )?.textContent;
+
+        if (serverText) {
+
+            localStorage.setItem(
+                "preferredServer",
+                normalize(
+                    serverText
+                )
+            );
+        }
+    }
+
+    /* ================= CLICK ================= */
+
+    serverButtons.forEach(btn => {
+
+        if (
+            btn.closest("li")
+                ?.style.display ===
+            "none"
+        ) return;
+
+        btn.addEventListener(
+            "click",
+            function (e) {
+
+                e.preventDefault();
+
+                activateServer(
+                    this
+                );
+            }
+        );
+    });
+
+    /* ================= AUTO SELECT ================= */
+
+    const stored =
+        localStorage.getItem(
+            "preferredServer"
+        );
+
+    let activated =
+        false;
+
+    if (stored) {
+
+        const matchBtn =
+            Array.from(
+                serverButtons
+            ).find(btn => {
+
+                if (
+                    btn.closest(
+                        "li"
+                    )?.style
+                        .display ===
+                    "none"
+                ) {
+
+                    return false;
+                }
+
+                const text =
+                    normalize(
+                        btn.querySelector(
+                            ".server"
+                        )?.textContent ||
+                            ""
+                    );
+
+                return (
+                    text === stored
+                );
+            });
+
+        if (matchBtn) {
+
+            activateServer(
+                matchBtn
+            );
+
+            activated = true;
+        }
+    }
+
+    /* ================= FALLBACK ================= */
+
+    if (!activated) {
+
+        const firstBtn =
+            Array.from(
+                serverButtons
+            ).find(btn => {
+
+                return (
+                    btn.closest(
+                        "li"
+                    )?.style
+                        .display !==
+                    "none"
+                );
+            });
+
+        if (firstBtn) {
+
+            activateServer(
+                firstBtn
+            );
+        }
+    }
+
+});
+</script>
+<script>
+document.addEventListener(
+  "DOMContentLoaded",
+  function () {
+
+    const modal =
+      document.getElementById(
+        "mdl-trailer"
+      );
+
+    if (!modal) return;
+
+    const iframe =
+      modal.querySelector(
+        "iframe"
+      );
+
+    /* SAVE ORIGINAL URL */
+
+    const originalSrc =
+      iframe?.src || "";
+
+    document
+      .querySelectorAll(
+        '[data-mdl="mdl-trailer"]'
+      )
+      .forEach(btn => {
+
+        btn.addEventListener(
+          "click",
+          function (e) {
+
+            e.preventDefault();
+
+            /*
+            |--------------------------------------------------------------------------
+            | CLOSE
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+              modal.classList.contains(
+                "on"
+              )
+            ) {
+
+              modal.classList.remove(
+                "on"
+              );
+
+              /* STOP VIDEO */
+
+              if (iframe) {
+
+                iframe.src = "";
+
+                setTimeout(() => {
+
+                  iframe.src =
+                    originalSrc;
+
+                }, 100);
+              }
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | OPEN
+            |--------------------------------------------------------------------------
+            */
+
+            else {
+
+              modal.classList.add(
+                "on"
+              );
+            }
+          }
+        );
+
+      });
+
+  }
+);
+</script>
+
+
+
+
+
+
+
+
+<%- adscode?.footer || "" %>
+<link rel="manifest" href="/public/manifest.json">
+<script src="/public/js/toon-features.js" defer></script>
+<script type="module" src="/public/js/firebase-auth.js"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/public/sw.js").catch(() => {});
+  }
+</script>
+<script type="module" src="/public/js/push.js"></script>
+<script>
+document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey && e.keyCode === 85) {
+        e.preventDefault();
+        alert("Not allowed");
+    }
+});
+</script>

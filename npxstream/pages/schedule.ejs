@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <style>
+    .sidebar-collapsed { transform: translateX(-100%); }
+    @media (min-width: 768px) { .sidebar-collapsed { transform: translateX(0); } }
+    .drag-handle { cursor: grab; user-select: none; }
+    .drag-handle:active { cursor: grabbing; }
+    .sortable-drag { opacity: 0.5; background: #1f2937; }
+    .sortable-ghost { opacity: 0.3; background: #374151; }
+    /* animated toggle (same as server manager) */
+    .toggle-wrapper { display: inline-flex; align-items: center; cursor: pointer; user-select: none; position: relative; width: 48px; height: 24px; }
+    .toggle-wrapper input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+    .toggle-bg { width: 100%; height: 100%; background-color: #374151; border-radius: 9999px; transition: background-color 0.25s; box-shadow: inset 0 1px 3px rgba(0,0,0,0.4); }
+    .toggle-knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: white; border-radius: 9999px; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1); box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+    input:checked + .toggle-bg { background-color: #4f46e5; }
+    input:checked + .toggle-bg + .toggle-knob { transform: translateX(24px); }
+    .row-actions { opacity: 0; transition: opacity 0.15s; }
+    tr:hover .row-actions { opacity: 1; }
+    .mobile-card:hover .row-actions { opacity: 1; }
+  </style>
+
+
+    <!-- PAGE CONTENT -->
+    <main class="p-4 md:p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div><h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Schedule Manager</h1><p class="text-sm text-gray-400 mt-1">Manage daily/weekly programme schedule</p></div>
+        <button id="saveOrderBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Save Order</button>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6">
+        <!-- LEFT: ADD / EDIT FORM -->
+        <div class="w-full lg:w-96 shrink-0">
+          <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 sticky top-20">
+            <h2 id="formTitle" class="text-white font-semibold text-lg mb-4">Add Schedule Entry</h2>
+            <form id="scheduleForm" class="space-y-4">
+              <input type="hidden" id="editId">
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">Day *</label>
+                <select id="daySelect" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+                  <option value="monday">Monday</option><option value="tuesday">Tuesday</option><option value="wednesday">Wednesday</option>
+                  <option value="thursday">Thursday</option><option value="friday">Friday</option><option value="saturday">Saturday</option><option value="sunday">Sunday</option>
+                </select>
+              </div>
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">Time</label><input type="text" id="timeInput" placeholder="e.g. 20:00 - 21:00" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">Title *</label><input type="text" id="titleInput" placeholder="Programme title" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">Note</label><input type="text" id="noteInput" placeholder="Optional note" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+              <div class="flex items-center justify-between"><span class="text-sm text-gray-300">Active</span>
+                <label class="toggle-wrapper"><input type="checkbox" id="activeCheckbox" checked><span class="toggle-bg"></span><span class="toggle-knob"></span></label>
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" id="submitBtn" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500">Add Entry</button>
+                <button type="button" id="cancelEditBtn" class="px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-gray-300 hover:bg-gray-700 hidden">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- RIGHT: SCHEDULE TABLE & CONTROLS -->
+        <div class="flex-1">
+          <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+            <!-- Toolbar -->
+            <div class="p-4 border-b border-gray-800 flex flex-col sm:flex-row gap-3 justify-between">
+              <div class="flex items-center gap-2">
+                <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white"><option value="">Bulk actions</option><option value="delete">Delete</option></select>
+                <button id="applyBulkBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700">Apply</button>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <input type="text" id="searchInput" placeholder="Search by title/note..." class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-white">
+                <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              </div>
+            </div>
+
+            <!-- DESKTOP TABLE -->
+            <div class="overflow-x-auto hidden md:block">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-900 border-b border-gray-800 text-gray-400 text-xs uppercase tracking-wider">
+                  <tr><th class="p-4 w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600 bg-gray-800"></th><th class="p-4 text-left">↕️</th><th class="p-4 text-left">Day</th><th class="p-4 text-left">Time</th><th class="p-4 text-left">Title</th><th class="p-4 text-left">Note</th><th class="p-4 text-left w-24">Active</th><th class="p-4 w-20"></th></tr>
+                </thead>
+                <tbody id="tableBody" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+
+            <!-- MOBILE CARDS -->
+            <div id="mobileList" class="block md:hidden p-3 space-y-3"></div>
+
+            <!-- EMPTY STATE -->
+            <div id="emptyState" class="hidden py-16 text-center">
+              <svg class="w-12 h-12 mx-auto text-gray-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <p class="text-gray-400">No schedule entries found.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+  (function(){
+    // ---------- CONFIG ----------
+    const API_BASE = '/schedules/schedule';   // note: your routes use prefix "/schedules" + "/schedule"
+
+    // ---------- STATE ----------
+    let schedules = [];                // raw data from server
+    let filteredSchedules = [];
+    let selectedIds = new Set();
+    let editingId = null;
+    let sortableInstance = null;
+
+    // Day order mapping (same as backend)
+    const dayOrder = { monday:1, tuesday:2, wednesday:3, thursday:4, friday:5, saturday:6, sunday:7 };
+
+    // DOM elements
+    const tableBody = document.getElementById('tableBody');
+    const mobileList = document.getElementById('mobileList');
+    const emptyState = document.getElementById('emptyState');
+    const selectAllCheck = document.getElementById('selectAllCheckbox');
+    const bulkActionSelect = document.getElementById('bulkActionSelect');
+    const applyBulkBtn = document.getElementById('applyBulkBtn');
+    const searchInput = document.getElementById('searchInput');
+    const form = document.getElementById('scheduleForm');
+    const editIdInput = document.getElementById('editId');
+    const daySelect = document.getElementById('daySelect');
+    const timeInput = document.getElementById('timeInput');
+    const titleInput = document.getElementById('titleInput');
+    const noteInput = document.getElementById('noteInput');
+    const activeCheck = document.getElementById('activeCheckbox');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelEditBtn');
+    const formTitle = document.getElementById('formTitle');
+    const saveOrderBtn = document.getElementById('saveOrderBtn');
+
+    // ---------- UTILS ----------
+    function escapeHtml(str) { return String(str||'').replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+    // ---------- API CALLS ----------
+    async function fetchSchedules() {
+      try {
+        const res = await fetch(API_BASE);
+        const json = await res.json();
+        if (json.success) {
+          schedules = json.data.sort((a,b) => {
+            const da = dayOrder[a.day]||99, db = dayOrder[b.day]||99;
+            if (da !== db) return da - db;
+            return (a.order||0) - (b.order||0);
+          });
+        } else {
+          schedules = [];
+          console.error(json.error);
+        }
+      } catch (err) {
+        console.error('Fetch error:', err);
+        schedules = [];
+      }
+      applyFilterAndRender();
+    }
+
+    async function createEntry(data) {
+      const res = await fetch(API_BASE, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    async function updateEntry(id, data) {
+      const res = await fetch(`${API_BASE}/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    async function deleteEntry(id) {
+      const res = await fetch(`${API_BASE}/${id}`, { method:'DELETE' });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    async function bulkDelete(ids) {
+      const res = await fetch(`${API_BASE}/bulk`, { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids}) });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    async function toggleActive(id) {
+      const res = await fetch(`${API_BASE}/${id}/toggle`, { method:'PATCH' });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    async function saveOrder(idsOrdered) {
+      const res = await fetch(`${API_BASE}/reorder`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids: idsOrdered}) });
+      const json = await res.json();
+      if (!json.success) alert('Error: ' + json.error);
+      return json.success;
+    }
+
+    // ---------- FILTER & RENDER ----------
+    function applyFilterAndRender() {
+      const term = searchInput.value.trim().toLowerCase();
+      if (!term) filteredSchedules = [...schedules];
+      else filteredSchedules = schedules.filter(s => (s.title||'').toLowerCase().includes(term) || (s.note||'').toLowerCase().includes(term));
+      renderTableAndCards();
+    }
+
+    function renderTableAndCards() {
+      if (filteredSchedules.length === 0) {
+        tableBody.innerHTML = ''; mobileList.innerHTML = ''; emptyState.classList.remove('hidden');
+        if (sortableInstance) sortableInstance.destroy(); sortableInstance = null;
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      let desktopRows = '', mobileCards = '';
+      filteredSchedules.forEach(item => {
+        const checked = selectedIds.has(item._id) ? 'checked' : '';
+        const activeChecked = item.active ? 'checked' : '';
+        desktopRows += `<tr data-id="${item._id}" class="border-b border-gray-800 hover:bg-gray-800/30">
+          <td class="p-4"><input type="checkbox" class="entry-checkbox rounded border-gray-600 bg-gray-800" data-id="${item._id}" ${checked}></td>
+          <td class="p-4"><div class="drag-handle text-gray-500 hover:text-indigo-400 inline-block"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div></td>
+          <td class="p-4 capitalize text-white">${escapeHtml(item.day)}</td>
+          <td class="p-4 text-gray-300">${escapeHtml(item.time || '—')}</td>
+          <td class="p-4 font-medium text-white">${escapeHtml(item.title)}</td>
+          <td class="p-4 text-gray-400 text-sm max-w-xs truncate">${escapeHtml(item.note || '—')}</td>
+          <td class="p-4">
+            <label class="toggle-wrapper"><input type="checkbox" class="active-toggle" data-id="${item._id}" ${activeChecked}><span class="toggle-bg"></span><span class="toggle-knob"></span></label>
+          </td>
+          <td class="p-4">
+            <div class="flex gap-2 row-actions">
+              <button class="edit-btn text-indigo-400 hover:text-indigo-300" data-id="${item._id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+              <button class="delete-btn text-rose-400 hover:text-rose-300" data-id="${item._id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+            </div>
+          </td>
+        </tr>`;
+        mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" data-id="${item._id}">
+          <div class="flex items-start gap-2"><input type="checkbox" class="entry-checkbox mt-1" data-id="${item._id}" ${checked}>
+            <div class="flex-1">
+              <div class="flex items-center justify-between"><span class="font-medium text-white">${escapeHtml(item.title)}</span><span class="capitalize text-xs text-indigo-300">${item.day}</span></div>
+              <div class="text-xs text-gray-400 mt-0.5">${escapeHtml(item.time || '—')}</div>
+              <div class="text-sm text-gray-300 mt-1 line-clamp-2">${escapeHtml(item.note || '—')}</div>
+              <div class="flex justify-between items-center mt-3">
+                <label class="toggle-wrapper"><input type="checkbox" class="active-toggle" data-id="${item._id}" ${activeChecked}><span class="toggle-bg"></span><span class="toggle-knob"></span></label>
+                <div class="flex gap-2">
+                  <button class="edit-btn text-indigo-400" data-id="${item._id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                  <button class="delete-btn text-rose-400" data-id="${item._id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      });
+      tableBody.innerHTML = desktopRows;
+      mobileList.innerHTML = mobileCards;
+      attachTableEvents();
+      initSortable();
+    }
+
+    function attachTableEvents() {
+      // Checkboxes
+      document.querySelectorAll('.entry-checkbox').forEach(cb => cb.addEventListener('change', e => {
+        const id = cb.dataset.id; cb.checked ? selectedIds.add(id) : selectedIds.delete(id);
+        updateSelectAll();
+      }));
+      // Toggle active
+      document.querySelectorAll('.active-toggle').forEach(tgl => tgl.addEventListener('change', async e => {
+        const id = tgl.dataset.id;
+        const success = await toggleActive(id);
+        if (success) {
+          const entry = schedules.find(s => s._id === id);
+          if (entry) entry.active = !entry.active;
+        } else {
+          tgl.checked = !tgl.checked; // revert
+        }
+        applyFilterAndRender();
+      }));
+      // Edit
+      document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', e => startEdit(btn.dataset.id)));
+      // Delete
+      document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', async e => {
+        const id = btn.dataset.id;
+        if (!confirm('Delete this schedule entry?')) return;
+        if (await deleteEntry(id)) { selectedIds.delete(id); await fetchSchedules(); }
+      }));
+    }
+
+    function updateSelectAll() {
+      const all = document.querySelectorAll('.entry-checkbox');
+      const checked = document.querySelectorAll('.entry-checkbox:checked');
+      selectAllCheck.checked = all.length>0 && checked.length === all.length;
+      selectAllCheck.indeterminate = checked.length>0 && checked.length < all.length;
+    }
+
+    function initSortable() {
+      const container = tableBody;
+      if (!container || filteredSchedules.length===0) return;
+      if (sortableInstance) sortableInstance.destroy();
+      sortableInstance = new Sortable(container, {
+        handle: '.drag-handle',
+        animation: 200,
+        ghostClass: 'sortable-ghost',
+        dragClass: 'sortable-drag',
+        onEnd: async function() {
+          const rows = [...document.querySelectorAll('#tableBody tr')];
+          const newOrderIds = rows.map(row => row.dataset.id).filter(id => id);
+          // update local order for immediate feedback
+          newOrderIds.forEach((id, idx) => {
+            const s = schedules.find(s => s._id === id);
+            if (s) s.order = idx + 1;
+          });
+          // save to server (reorder endpoint expects array of ids)
+          const success = await saveOrder(newOrderIds);
+          if (!success) await fetchSchedules(); // revert on failure
+          else await fetchSchedules(); // refresh to ensure backend order
+          selectedIds.clear();
+        }
+      });
+    }
+
+    // ---------- FORM HANDLING ----------
+    function resetForm() {
+      form.reset();
+      editIdInput.value = '';
+      editingId = null;
+      submitBtn.textContent = 'Add Entry';
+      formTitle.textContent = 'Add Schedule Entry';
+      cancelBtn.classList.add('hidden');
+      activeCheck.checked = true;
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const day = daySelect.value;
+      const time = timeInput.value.trim();
+      const title = titleInput.value.trim();
+      if (!title) return alert('Title is required');
+      const note = noteInput.value.trim();
+      const active = activeCheck.checked;
+      const payload = { day, time, title, note, active };
+
+      let success;
+      if (editingId) success = await updateEntry(editingId, payload);
+      else success = await createEntry(payload);
+
+      if (success) { resetForm(); await fetchSchedules(); }
+    }
+
+    function startEdit(id) {
+      const entry = schedules.find(s => s._id === id);
+      if (!entry) return;
+      editingId = id;
+      editIdInput.value = id;
+      daySelect.value = entry.day;
+      timeInput.value = entry.time || '';
+      titleInput.value = entry.title || '';
+      noteInput.value = entry.note || '';
+      activeCheck.checked = entry.active !== false;
+      submitBtn.textContent = 'Update Entry';
+      formTitle.textContent = 'Edit Schedule Entry';
+      cancelBtn.classList.remove('hidden');
+    }
+
+    // ---------- BULK ACTIONS ----------
+    async function handleBulkApply() {
+      const action = bulkActionSelect.value;
+      if (action !== 'delete') return;
+      const ids = Array.from(selectedIds);
+      if (ids.length === 0) return alert('No entries selected');
+      if (!confirm(`Delete ${ids.length} schedule entries?`)) return;
+      if (await bulkDelete(ids)) { selectedIds.clear(); await fetchSchedules(); }
+    }
+
+    // ---------- HEADER & SIDEBAR ----------
+    function updateDateTime() {
+      const now = new Date(); const h = now.getHours();
+      document.getElementById('greeting').textContent = h<12?'Good Morning':h<18?'Good Afternoon':'Good Evening';
+      document.getElementById('currentDateTime').textContent = now.toLocaleString('en-US', {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    }
+    updateDateTime(); setInterval(updateDateTime, 1000);
+    const sidebar = document.getElementById('sidebar'), overlay = document.getElementById('sidebarOverlay');
+    document.getElementById('menuToggle').onclick = () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); };
+    document.getElementById('closeSidebarMobile').onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+    overlay.onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+    window.onresize = () => { if(window.innerWidth>=768){ sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); } };
+
+    // ---------- EVENT LISTENERS ----------
+    form.addEventListener('submit', handleSubmit);
+    cancelBtn.addEventListener('click', resetForm);
+    searchInput.addEventListener('input', () => { applyFilterAndRender(); selectedIds.clear(); });
+    selectAllCheck.addEventListener('change', e => {
+      document.querySelectorAll('.entry-checkbox').forEach(cb => { cb.checked = e.target.checked; const id=cb.dataset.id; e.target.checked ? selectedIds.add(id) : selectedIds.delete(id); });
+    });
+    applyBulkBtn.addEventListener('click', handleBulkApply);
+    saveOrderBtn.addEventListener('click', async () => {
+      const orderedIds = schedules.map(s => s._id);  // current order as per state
+      const success = await saveOrder(orderedIds);
+      if (success) { alert('Order saved'); await fetchSchedules(); }
+    });
+
+    // ---------- INIT ----------
+    fetchSchedules();
+  })();
+</script>
+</body>
+</html>

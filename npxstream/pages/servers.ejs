@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        /* ===== SIDEBAR ===== */
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) {
+            .sidebar-collapsed { transform: translateX(0); }
+        }
+
+        /* ===== DRAG & DROP ===== */
+        .drag-handle { cursor: grab; user-select: none; }
+        .drag-handle:active { cursor: grabbing; }
+        .sortable-drag { opacity: 0.5; background: #1f2937; }
+        .sortable-ghost { opacity: 0.3; background: #374151; }
+
+        /* ===== SMOOTH ANIMATED TOGGLE ===== */
+        .toggle-wrapper {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .toggle-wrapper input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+        }
+        .toggle-bg {
+            width: 3rem;          /* 48px */
+            height: 1.5rem;        /* 24px */
+            background-color: #374151;
+            border-radius: 9999px;
+            transition: background-color 0.25s ease-in-out;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 0.125rem;
+            left: 0.125rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            background-color: white;
+            border-radius: 9999px;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        input:checked + .toggle-bg {
+            background-color: #4f46e5;
+        }
+        input:checked + .toggle-bg + .toggle-knob {
+            transform: translateX(1.5rem);
+        }
+        .toggle-wrapper:focus-within .toggle-bg {
+            outline: 2px solid #6366f1;
+            outline-offset: 1px;
+        }
+
+        /* ===== TABLE ROW HOVER ===== */
+        .server-row:hover {
+            background-color: rgba(31, 41, 55, 0.5);
+        }
+
+        /* smooth transitions */
+        * { transition: background-color 0.15s ease, border-color 0.15s ease; }
+    </style>
+
+
+
+
+        <!-- PAGE CONTENT -->
+        <main class="p-4 md:p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Server Manager</h1>
+                    <p class="text-sm text-gray-400 mt-1">Manage streaming/download servers · drag to reorder</p>
+                </div>
+                <div class="flex gap-3">
+                    <button id="addServerBtn" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-2 shadow-lg shadow-indigo-900/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                        Add Server
+                    </button>
+                    <button id="saveOrderBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        Save Order
+                    </button>
+                </div>
+            </div>
+
+            <!-- SERVERS TABLE / MOBILE LIST -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+                <!-- DESKTOP TABLE -->
+                <div class="overflow-x-auto hidden md:block">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-900 border-b border-gray-800 text-gray-400 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="p-4 text-left w-12">↕️</th>
+                                <th class="p-4 text-left w-16">#</th>
+                                <th class="p-4 text-left">Server Name</th>
+                                <th class="p-4 text-left">Nickname</th>
+                                <th class="p-4 text-left">Old Base URL</th>
+                                <th class="p-4 text-left">New Base URL</th>
+                                <th class="p-4 text-left w-28">Status</th>
+                                <th class="p-4 text-left w-20">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="serversTableBody" class="divide-y divide-gray-800"></tbody>
+                    </table>
+                </div>
+                <!-- MOBILE CARDS -->
+                <div id="mobileServersList" class="block md:hidden p-3 space-y-3"></div>
+                <!-- EMPTY STATE -->
+                <div id="emptyState" class="hidden py-16 text-center">
+                    <svg class="w-16 h-16 mx-auto text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 12h14M12 5l7 7-7 7" /></svg>
+                    <p class="text-gray-400 text-lg">No servers configured.</p>
+                    <p class="text-gray-500 text-sm mt-1">Click "Add Server" to get started.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ADD SERVER MODAL (with Old URL field) -->
+<div id="addServerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden transition-all">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-md shadow-2xl">
+        <div class="flex items-center justify-between p-5 border-b border-gray-800">
+            <h3 class="text-lg font-semibold text-white">➕ Add New Server</h3>
+            <button id="closeModalBtn" class="text-gray-400 hover:text-white text-xl">&times;</button>
+        </div>
+        <div class="p-5 space-y-4">
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Server Name</label><input type="text" id="modalServerName" placeholder="e.g., VidCloud" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Nickname (display label)</label><input type="text" id="modalNickname" placeholder="e.g., VC" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Old Base URL</label><input type="text" id="modalOldBaseUrl" placeholder="https://old-server.com/embed/" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">New Base URL</label><input type="text" id="modalBaseUrl" placeholder="https://new-server.com/embed/" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Order (lower = first)</label><input type="number" id="modalOrder" value="1" min="1" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-gray-300">Enabled</span>
+                <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;">
+                    <input type="checkbox" id="modalEnabled" checked>
+                    <span class="toggle-bg absolute inset-0"></span>
+                    <span class="toggle-knob absolute"></span>
+                </label>
+            </div>
+        </div>
+        <div class="flex gap-3 p-5 border-t border-gray-800">
+            <button id="modalCancelBtn" class="flex-1 px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-gray-300 hover:bg-gray-700 transition">Cancel</button>
+            <button id="modalConfirmBtn" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition font-medium">Add Server</button>
+        </div>
+    </div>
+</div>
+
+<!-- OVERLAY FOR MOBILE SIDEBAR -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ======================= CONFIGURATION =======================
+        const API_BASE = '/servers';   // adjust if your backend differs
+
+        // ======================= GLOBAL STATE =======================
+        let servers = [];
+        let sortableInstance = null;
+
+        // DOM elements
+        const tableBody = document.getElementById('serversTableBody');
+        const mobileList = document.getElementById('mobileServersList');
+        const emptyState = document.getElementById('emptyState');
+        const addServerBtn = document.getElementById('addServerBtn');
+        const saveOrderBtn = document.getElementById('saveOrderBtn');
+        const modal = document.getElementById('addServerModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalCancelBtn = document.getElementById('modalCancelBtn');
+        const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+        const modalServerName = document.getElementById('modalServerName');
+        const modalNickname = document.getElementById('modalNickname');
+        const modalOldBaseUrl = document.getElementById('modalOldBaseUrl');
+        const modalBaseUrl = document.getElementById('modalBaseUrl');
+        const modalOrder = document.getElementById('modalOrder');
+        const modalEnabled = document.getElementById('modalEnabled');
+
+        // ======================= UTILS =======================
+        function normalizeUrl(url) {
+            if (!url) return '';
+            let trimmed = url.trim();
+            if (trimmed && !trimmed.endsWith('/')) trimmed += '/';
+            return trimmed;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        // ======================= API CALLS =======================
+        async function fetchServers() {
+            try {
+                const res = await fetch(API_BASE);
+                const json = await res.json();
+                if (json.success) {
+                    servers = json.data.map(s => ({
+                        id: s._id,
+                        name: s.name,
+                        nickname: s.nickname,
+                        oldUrl: s.oldUrl || '',
+                        baseUrl: s.url,        // new url field
+                        order: s.order,
+                        enabled: s.enabled
+                    }));
+                    servers.sort((a, b) => a.order - b.order);
+                    renderServers();
+                } else {
+                    console.warn('Fetch failed:', json.error);
+                    servers = [];
+                    renderServers();
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                servers = [];
+                renderServers();
+            }
+        }
+
+        async function addServer(serverData) {
+            try {
+                const res = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(serverData)
+                });
+                const json = await res.json();
+                if (json.success) {
+                    await fetchServers();
+                    return true;
+                } else {
+                    alert('❌ Add failed: ' + (json.error || 'Unknown error'));
+                    return false;
+                }
+            } catch (err) {
+                alert('⚠️ Network error: ' + err.message);
+                return false;
+            }
+        }
+
+        async function updateServer(id, data) {
+            try {
+                const res = await fetch(`${API_BASE}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const json = await res.json();
+                if (!json.success) alert('Update failed: ' + (json.error || ''));
+                return json.success;
+            } catch (err) {
+                alert('Network error: ' + err.message);
+                return false;
+            }
+        }
+
+        async function toggleServerStatus(id, currentEnabled) {
+            try {
+                const res = await fetch(`${API_BASE}/${id}/status`, { method: 'PATCH' });
+                const json = await res.json();
+                if (json.success) {
+                    const server = servers.find(s => s.id === id);
+                    if (server) server.enabled = !currentEnabled;
+                    renderServers();
+                } else {
+                    alert('Toggle failed: ' + (json.error || ''));
+                }
+            } catch (err) {
+                alert('Network error: ' + err.message);
+            }
+        }
+
+        async function deleteServer(id) {
+            if (!confirm('Permanently delete this server?')) return false;
+            try {
+                const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                const json = await res.json();
+                if (json.success) {
+                    await fetchServers();
+                    return true;
+                } else {
+                    alert('Delete failed: ' + (json.error || ''));
+                    return false;
+                }
+            } catch (err) {
+                alert('Network error: ' + err.message);
+                return false;
+            }
+        }
+
+        async function saveOrderToBackend(orderUpdates) {
+            try {
+                const res = await fetch(`${API_BASE}/reorder/all`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: orderUpdates })
+                });
+                const json = await res.json();
+                if (!json.success) alert('Save order failed: ' + (json.error || ''));
+                return json.success;
+            } catch (err) {
+                alert('Network error: ' + err.message);
+                return false;
+            }
+        }
+
+        // ======================= RENDER =======================
+        function renderServers() {
+            if (!servers.length) {
+                tableBody.innerHTML = '';
+                mobileList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                if (sortableInstance) sortableInstance.destroy();
+                sortableInstance = null;
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const sorted = [...servers].sort((a, b) => a.order - b.order);
+            let desktopRows = '';
+            let mobileCards = '';
+
+            sorted.forEach(server => {
+                const checkedAttr = server.enabled ? 'checked' : '';
+
+                // DESKTOP ROW (with old/new url fields)
+                desktopRows += `<tr data-id="${server.id}" class="server-row border-b border-gray-800 hover:bg-gray-800/30 transition">
+                    <td class="p-4"><div class="drag-handle cursor-grab text-gray-500 hover:text-indigo-400 inline-block"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" /></svg></div></td>
+                    <td class="p-4 text-gray-400 font-mono">${server.order}</td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(server.name)}" class="server-name-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none" data-id="${server.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(server.nickname)}" class="server-nickname-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none" data-id="${server.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(server.oldUrl)}" class="server-oldurl-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none" data-id="${server.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(server.baseUrl)}" class="server-url-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none" data-id="${server.id}"></td>
+                    <td class="p-4">
+                        <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;">
+                            <input type="checkbox" class="server-toggle" data-id="${server.id}" ${checkedAttr}>
+                            <span class="toggle-bg absolute inset-0"></span>
+                            <span class="toggle-knob absolute"></span>
+                        </label>
+                    </td>
+                    <td class="p-4"><button class="delete-server text-rose-400 hover:text-rose-300 transition" data-id="${server.id}"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></td>
+                </tr>`;
+
+                // MOBILE CARD
+                mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 shadow-md" data-id="${server.id}">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2"><div class="drag-handle cursor-grab text-gray-500"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" /></svg></div><span class="text-indigo-400 font-mono text-sm">#${server.order}</span></div>
+                        <button class="delete-server text-rose-400 p-1" data-id="${server.id}"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                    </div>
+                    <div class="space-y-2">
+                        <div><span class="text-gray-400 text-xs uppercase tracking-wider">Server</span> <input type="text" value="${escapeHtml(server.name)}" class="server-name-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm" data-id="${server.id}"></div>
+                        <div><span class="text-gray-400 text-xs uppercase tracking-wider">Nickname</span> <input type="text" value="${escapeHtml(server.nickname)}" class="server-nickname-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm" data-id="${server.id}"></div>
+                        <div><span class="text-gray-400 text-xs uppercase tracking-wider">Old URL</span> <input type="text" value="${escapeHtml(server.oldUrl)}" class="server-oldurl-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm" data-id="${server.id}"></div>
+                        <div><span class="text-gray-400 text-xs uppercase tracking-wider">New URL</span> <input type="text" value="${escapeHtml(server.baseUrl)}" class="server-url-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm" data-id="${server.id}"></div>
+                        <div class="flex justify-between items-center pt-1">
+                            <span class="text-gray-400 text-xs uppercase tracking-wider">Status</span>
+                            <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;">
+                                <input type="checkbox" class="server-toggle" data-id="${server.id}" ${checkedAttr}>
+                                <span class="toggle-bg absolute inset-0"></span>
+                                <span class="toggle-knob absolute"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            tableBody.innerHTML = desktopRows;
+            mobileList.innerHTML = mobileCards;
+
+            attachInlineEditEvents();
+            attachToggleEvents();
+            attachDeleteEvents();
+            initSortable();
+        }
+
+        // ======================= EVENT ATTACHMENTS =======================
+        function attachInlineEditEvents() {
+            document.querySelectorAll('.server-name-input').forEach(input => {
+                input.removeEventListener('change', handleNameChange);
+                input.addEventListener('change', handleNameChange);
+            });
+            document.querySelectorAll('.server-nickname-input').forEach(input => {
+                input.removeEventListener('change', handleNicknameChange);
+                input.addEventListener('change', handleNicknameChange);
+            });
+            document.querySelectorAll('.server-oldurl-input').forEach(input => {
+                input.removeEventListener('change', handleOldUrlChange);
+                input.addEventListener('change', handleOldUrlChange);
+            });
+            document.querySelectorAll('.server-url-input').forEach(input => {
+                input.removeEventListener('change', handleUrlChange);
+                input.addEventListener('change', handleUrlChange);
+            });
+        }
+
+        async function handleNameChange(e) {
+            const id = e.target.dataset.id;
+            const newName = e.target.value.trim();
+            if (!newName) return;
+            await updateServer(id, { name: newName });
+        }
+        async function handleNicknameChange(e) {
+            const id = e.target.dataset.id;
+            const newNick = e.target.value.trim();
+            await updateServer(id, { nickname: newNick || '' });
+        }
+        async function handleOldUrlChange(e) {
+            const id = e.target.dataset.id;
+            let newOldUrl = normalizeUrl(e.target.value);
+            e.target.value = newOldUrl;
+            await updateServer(id, { oldUrl: newOldUrl });
+        }
+        async function handleUrlChange(e) {
+            const id = e.target.dataset.id;
+            let newUrl = normalizeUrl(e.target.value);
+            e.target.value = newUrl;
+            await updateServer(id, { url: newUrl });
+        }
+
+        function attachToggleEvents() {
+            document.querySelectorAll('.server-toggle').forEach(toggle => {
+                toggle.removeEventListener('change', handleToggle);
+                toggle.addEventListener('change', handleToggle);
+            });
+        }
+
+        async function handleToggle(e) {
+            const id = e.target.dataset.id;
+            const server = servers.find(s => s.id === id);
+            if (!server) return;
+            await toggleServerStatus(id, server.enabled);
+        }
+
+        function attachDeleteEvents() {
+            document.querySelectorAll('.delete-server').forEach(btn => {
+                btn.removeEventListener('click', handleDelete);
+                btn.addEventListener('click', handleDelete);
+            });
+        }
+
+        async function handleDelete(e) {
+            const btn = e.currentTarget;
+            const id = btn.closest('[data-id]')?.dataset.id || btn.dataset.id;
+            if (id) await deleteServer(id);
+        }
+
+        function initSortable() {
+            const container = document.getElementById('serversTableBody');
+            if (!container || container.children.length === 0) return;
+            if (sortableInstance) sortableInstance.destroy();
+            sortableInstance = new Sortable(container, {
+                handle: '.drag-handle',
+                animation: 200,
+                ghostClass: 'sortable-ghost',
+                dragClass: 'sortable-drag',
+                onEnd: async function() {
+                    const rows = document.querySelectorAll('#serversTableBody tr');
+                    const orderUpdates = [];
+                    rows.forEach((row, idx) => {
+                        const id = row.dataset.id;
+                        const newOrder = idx + 1;
+                        const server = servers.find(s => s.id === id);
+                        if (server && server.order !== newOrder) {
+                            server.order = newOrder;
+                            orderUpdates.push({ id, order: newOrder });
+                        }
+                    });
+                    if (orderUpdates.length) {
+                        await saveOrderToBackend(orderUpdates);
+                        await fetchServers();
+                    } else {
+                        renderServers();
+                    }
+                }
+            });
+        }
+
+        // ======================= MODAL =======================
+        function openModal() {
+            modalServerName.value = '';
+            modalNickname.value = '';
+            modalOldBaseUrl.value = '';
+            modalBaseUrl.value = '';
+            modalOrder.value = servers.length ? Math.max(...servers.map(s => s.order), 0) + 1 : 1;
+            modalEnabled.checked = true;
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+        }
+
+        async function handleAddServer() {
+            const name = modalServerName.value.trim();
+            const nickname = modalNickname.value.trim() || name;
+            let oldUrl = normalizeUrl(modalOldBaseUrl.value.trim());
+            let newUrl = normalizeUrl(modalBaseUrl.value.trim());
+            const order = parseInt(modalOrder.value, 10) || (servers.length + 1);
+            const enabled = modalEnabled.checked;
+
+            if (!name) { alert('Server name required'); return; }
+            // At least one URL (or both) can be provided, but we don't force both.
+            // You can add validation if needed.
+
+            const success = await addServer({ 
+                name, 
+                nickname, 
+                oldUrl: oldUrl || '', 
+                url: newUrl,        // backend expects "url" for new base url
+                order, 
+                enabled 
+            });
+            if (success) closeModal();
+        }
+
+        // ======================= HEADER & SIDEBAR =======================
+        function updateDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl) greetingEl.textContent = hours < 12 ? 'Good Morning' : (hours < 18 ? 'Good Afternoon' : 'Good Evening');
+            const dtEl = document.getElementById('currentDateTime');
+            if (dtEl) dtEl.textContent = now.toLocaleString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeSidebarBtn = document.getElementById('closeSidebarMobile');
+
+        function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+        function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+
+        menuToggle?.addEventListener('click', openSidebar);
+        closeSidebarBtn?.addEventListener('click', closeSidebar);
+        overlay?.addEventListener('click', closeSidebar);
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                sidebar.classList.remove('sidebar-collapsed');
+                overlay.classList.add('hidden');
+            } else {
+                sidebar.classList.add('sidebar-collapsed');
+            }
+        });
+        if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+        // ======================= EVENT LISTENERS =======================
+        addServerBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        modalCancelBtn.addEventListener('click', closeModal);
+        modalConfirmBtn.addEventListener('click', handleAddServer);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        saveOrderBtn.addEventListener('click', async () => {
+            const orderUpdates = servers.map((s, idx) => ({ id: s.id, order: idx + 1 }));
+            const success = await saveOrderToBackend(orderUpdates);
+            if (success) {
+                servers.forEach((s, idx) => s.order = idx + 1);
+                renderServers();
+                alert('✅ Order saved');
+            }
+        });
+
+        // ======================= START =======================
+        fetchServers();
+    })();
+</script>
+</body>
+</html>

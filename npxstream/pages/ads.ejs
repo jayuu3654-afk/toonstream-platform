@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+
+    <style>
+        /* ===== SIDEBAR ===== */
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) {
+            .sidebar-collapsed { transform: translateX(0); }
+        }
+
+        /* ===== TOGGLE SWITCH ===== */
+        .toggle-wrapper {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        .toggle-wrapper input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+        }
+        .toggle-bg {
+            width: 3rem;
+            height: 1.5rem;
+            background-color: #374151;
+            border-radius: 9999px;
+            transition: background-color 0.25s ease-in-out;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 0.125rem;
+            left: 0.125rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            background-color: white;
+            border-radius: 9999px;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        input:checked + .toggle-bg {
+            background-color: #4f46e5;
+        }
+        input:checked + .toggle-bg + .toggle-knob {
+            transform: translateX(1.5rem);
+        }
+
+        /* ===== PREVIEW CONTAINER ===== */
+        .preview-ad {
+            border: 1px dashed #4b5563;
+            background: #1f2937;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #9ca3af;
+            font-size: 0.875rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .preview-ad iframe, .preview-ad img, .preview-ad div {
+            max-width: 100%;
+        }
+
+        .ad-card:hover {
+            border-color: #4f46e5;
+            transition: all 0.2s;
+        }
+    </style>
+
+
+
+        <!-- MAIN PAGE CONTENT -->
+        <main class="p-4 md:p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Manage Ad Codes</h2>
+                    <p class="text-sm text-gray-400 mt-1">Header, footer, banner ads, player ads & sidebar square ads (saved to database)</p>
+                </div>
+                <div class="flex gap-3">
+                    <button id="saveAllAdsBtn" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-2 shadow-lg shadow-indigo-900/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        Save All Codes
+                    </button>
+                    <button id="resetAdsBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-rose-400 hover:bg-gray-700 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        Reset to Default
+                    </button>
+                </div>
+            </div>
+
+            <!-- THREE COLUMN LAYOUT (actually 2-1 split) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- LEFT COLUMN (spans 2/3) -->
+                <div class="lg:col-span-2 space-y-5">
+                    <!-- Header Ad (NO preview) -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden ad-card">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-card" data-target="headerContent">
+                            <h3 class="text-white font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18v16H3V4z"/></svg>
+                                Header 
+                            </h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div id="headerContent" class="p-4">
+                            <textarea id="headerAdCode" rows="3" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Paste header ad code"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Footer Ad (NO preview) -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden ad-card">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-card" data-target="footerContent">
+                            <h3 class="text-white font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 20h18v-4H3v4z"/></svg>
+                                Footer 
+                            </h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div id="footerContent" class="p-4">
+                            <textarea id="footerAdCode" rows="3" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Paste footer ad code"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 3 Banner Ads (with preview) -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden ad-card">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-card" data-target="bannersGroup">
+                            <h3 class="text-white font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+                                Banner Ads
+                            </h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div id="bannersGroup" class="p-4 space-y-4">
+                            <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/30">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Banner Ad #1</label>
+                                <textarea id="banner1Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="banner1Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="banner1Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                            </div>
+                            <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/30">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Banner Ad #2</label>
+                                <textarea id="banner2Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="banner2Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="banner2Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                            </div>
+                            <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/30">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Banner Ad #3</label>
+                                <textarea id="banner3Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="banner3Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="banner3Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2 Player Ads + 1 Direct Link Ad (with preview) -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden ad-card">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-card" data-target="playersGroup">
+                            <h3 class="text-white font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Player Ads
+                            </h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div id="playersGroup" class="p-4 space-y-4">
+                            <!-- Existing Player Ads -->
+                            <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/30">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Player Ad #1</label>
+                                <textarea id="player1Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="player1Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="player1Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                            </div>
+                            <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/30">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Player Ad #2</label>
+                                <textarea id="player2Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="player2Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="player2Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                            </div>
+
+                            <!-- NEW: Single Player Direct Link Ad (only one) -->
+                            <div class="mt-4 border-t border-gray-700 pt-4">
+                                <h4 class="text-sm font-semibold text-indigo-400 mb-3 flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                                    Direct Link Ad
+                                </h4>
+                                <div class="border border-gray-700 rounded-xl p-3 bg-gray-800/40">
+                                    <label class="text-sm font-medium text-gray-300 block mb-1">Direct Link Ad #1</label>
+                                    <textarea id="playerDirectLink1Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm" placeholder="<a href='...'><img src='...'></a> or any direct ad code"></textarea>
+                                    <div class="flex justify-end mt-2"><button data-preview="playerDirectLink1Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                    <div id="playerDirectLink1Preview" class="preview-ad mt-2 p-2 hidden"></div>
+                                </div>
+                            </div>
+                            <!-- END DIRECT LINK SECTION -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: 3 Sidebar Square Ads (with preview) -->
+                <div class="space-y-5">
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden ad-card">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-card" data-target="sidebarSquare">
+                            <h3 class="text-white font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16v16H4V4z"/></svg>
+                                Sidebar Square Ads 
+                            </h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div id="sidebarSquare" class="p-4 space-y-4">
+                            <div class="bg-gray-800/40 rounded-xl p-3">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Square Ad #1 (300x250 ideal)</label>
+                                <textarea id="squareAd1Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="square1Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="square1Preview" class="preview-ad mt-2 p-2 hidden min-h-[100px]"></div>
+                            </div>
+                            <div class="bg-gray-800/40 rounded-xl p-3">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Square Ad #2 (300x250)</label>
+                                <textarea id="squareAd2Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="square2Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="square2Preview" class="preview-ad mt-2 p-2 hidden min-h-[100px]"></div>
+                            </div>
+                            <div class="bg-gray-800/40 rounded-xl p-3">
+                                <label class="text-sm font-medium text-gray-300 block mb-1">Square Ad #3 (300x250)</label>
+                                <textarea id="squareAd3Code" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white font-mono text-sm"></textarea>
+                                <div class="flex justify-end mt-2"><button data-preview="square3Preview" class="preview-ad-btn text-xs text-indigo-400">Preview</button></div>
+                                <div id="square3Preview" class="preview-ad mt-2 p-2 hidden min-h-[100px]"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-4 text-xs text-gray-400 text-center">
+                        💾 All codes are saved to database. Click "Save All Codes" to persist.
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function() {
+            // DOM elements
+            const headerTextarea = document.getElementById('headerAdCode');
+            const footerTextarea = document.getElementById('footerAdCode');
+            const banner1 = document.getElementById('banner1Code');
+            const banner2 = document.getElementById('banner2Code');
+            const banner3 = document.getElementById('banner3Code');
+            const player1 = document.getElementById('player1Code');
+            const player2 = document.getElementById('player2Code');
+            const square1 = document.getElementById('squareAd1Code');
+            const square2 = document.getElementById('squareAd2Code');
+            const square3 = document.getElementById('squareAd3Code');
+
+            // Single direct link element
+            const playerDirectLink1 = document.getElementById('playerDirectLink1Code');
+
+            // API endpoints (adjust if needed)
+            const API_GET = '/ads';
+            const API_SAVE = '/ads';
+
+            // Fetch data from backend and populate fields
+            async function loadFromBackend() {
+                try {
+                    const res = await fetch(API_GET);
+                    const data = await res.json();
+                    headerTextarea.value = data.header || '';
+                    footerTextarea.value = data.footer || '';
+                    banner1.value = data.banner1 || '';
+                    banner2.value = data.banner2 || '';
+                    banner3.value = data.banner3 || '';
+                    player1.value = data.player1 || '';
+                    player2.value = data.player2 || '';
+                    square1.value = data.square1 || '';
+                    square2.value = data.square2 || '';
+                    square3.value = data.square3 || '';
+                    playerDirectLink1.value = data.playerDirectLink1 || '';
+                } catch (err) {
+                    console.error('Failed to load ad codes:', err);
+                    alert('Could not load ad codes from server. Please check backend.');
+                }
+            }
+
+            // Save all codes to backend
+            async function saveAllToBackend() {
+                const payload = {
+                    header: headerTextarea.value,
+                    footer: footerTextarea.value,
+                    banner1: banner1.value,
+                    banner2: banner2.value,
+                    banner3: banner3.value,
+                    player1: player1.value,
+                    player2: player2.value,
+                    square1: square1.value,
+                    square2: square2.value,
+                    square3: square3.value,
+                    playerDirectLink1: playerDirectLink1.value
+                };
+
+                try {
+                    const res = await fetch(API_SAVE, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await res.json();
+                    if (result.success) {
+                        const saveBtn = document.getElementById('saveAllAdsBtn');
+                        const originalText = saveBtn.innerHTML;
+                        saveBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Saved!';
+                        setTimeout(() => { saveBtn.innerHTML = originalText; }, 1500);
+                    } else {
+                        alert('Save failed: ' + (result.error || 'Unknown error'));
+                    }
+                } catch (err) {
+                    console.error('Save error:', err);
+                    alert('Network error while saving.');
+                }
+            }
+
+            // Reset to default (empty strings) and save
+            async function resetToDefault() {
+                if (!confirm('Reset all ad codes to empty? This will delete current data permanently.')) return;
+                headerTextarea.value = '';
+                footerTextarea.value = '';
+                banner1.value = '';
+                banner2.value = '';
+                banner3.value = '';
+                player1.value = '';
+                player2.value = '';
+                square1.value = '';
+                square2.value = '';
+                square3.value = '';
+                // Reset the single direct link field
+                playerDirectLink1.value = '';
+                await saveAllToBackend();
+                document.querySelectorAll('.preview-ad').forEach(el => el.classList.add('hidden'));
+                alert('All ad codes have been reset.');
+            }
+
+            // Preview function
+            function previewCode(code, containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                if (!code.trim()) {
+                    container.innerHTML = '<div class="text-gray-500 italic text-center">No ad code to preview</div>';
+                    container.classList.remove('hidden');
+                    return;
+                }
+                container.innerHTML = '';
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(code, 'text/html');
+                const bodyContent = doc.body.childNodes;
+                bodyContent.forEach(node => {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        container.appendChild(node.cloneNode(true));
+                    } else if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+                        container.appendChild(document.createTextNode(node.textContent));
+                    }
+                });
+                const scripts = doc.querySelectorAll('script');
+                scripts.forEach(oldScript => {
+                    const newScript = document.createElement('script');
+                    if (oldScript.src) newScript.src = oldScript.src;
+                    else newScript.textContent = oldScript.textContent;
+                    container.appendChild(newScript);
+                });
+                container.classList.remove('hidden');
+            }
+
+            // Attach preview buttons
+            document.querySelectorAll('.preview-ad-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const targetId = btn.getAttribute('data-preview');
+                    let code = '';
+                    switch(targetId) {
+                        case 'banner1Preview': code = banner1.value; break;
+                        case 'banner2Preview': code = banner2.value; break;
+                        case 'banner3Preview': code = banner3.value; break;
+                        case 'player1Preview': code = player1.value; break;
+                        case 'player2Preview': code = player2.value; break;
+                        case 'square1Preview': code = square1.value; break;
+                        case 'square2Preview': code = square2.value; break;
+                        case 'square3Preview': code = square3.value; break;
+                        // Single direct link preview
+                        case 'playerDirectLink1Preview': code = playerDirectLink1.value; break;
+                    }
+                    previewCode(code, targetId);
+                });
+            });
+
+            // Collapsible cards
+            document.querySelectorAll('.toggle-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-target');
+                    const content = document.getElementById(targetId);
+                    const icon = this.querySelector('.toggle-icon');
+                    if (content) {
+                        content.classList.toggle('hidden');
+                        if (icon) {
+                            icon.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+                        }
+                    }
+                });
+            });
+
+            // Save and Reset buttons
+            document.getElementById('saveAllAdsBtn').addEventListener('click', saveAllToBackend);
+            document.getElementById('resetAdsBtn').addEventListener('click', resetToDefault);
+
+            // Sidebar & header logic
+            function updateDateTime() {
+                const now = new Date();
+                const hours = now.getHours();
+                const greeting = document.getElementById('greeting');
+                if (greeting) greeting.textContent = hours < 12 ? 'Good Morning' : hours < 18 ? 'Good Afternoon' : 'Good Evening';
+                const dt = document.getElementById('currentDateTime');
+                if (dt) dt.textContent = now.toLocaleString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const dtSide = document.getElementById('currentDateTimeSide');
+                if (dtSide) dtSide.textContent = now.toLocaleString();
+            }
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const menuToggle = document.getElementById('menuToggle');
+            const closeSidebarBtn = document.getElementById('closeSidebarMobile');
+            function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+            function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+            if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+            if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeSidebar);
+            if (overlay) overlay.addEventListener('click', closeSidebar);
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 768) {
+                    sidebar.classList.remove('sidebar-collapsed');
+                    overlay.classList.add('hidden');
+                } else {
+                    sidebar.classList.add('sidebar-collapsed');
+                }
+            });
+            if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+            // Load data on page load
+            loadFromBackend();
+        })();
+    </script>
+</body>
+</html>

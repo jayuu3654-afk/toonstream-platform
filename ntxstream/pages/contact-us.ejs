@@ -1,0 +1,143 @@
+
+<!doctype html>
+<html lang="en-US" prefix="og: https://ogp.me/ns#">
+   <head>
+      <!--meta.php-->
+      <title>Contact Us - <%= siteName %></title>
+      <%- include("components/meta") %>  
+
+<style>
+    .wpcf7-response-output {
+  margin: 2em 0.5em 1em;
+  padding: 0.2em 1em;
+  border: 2px solid #00a0d2; /* default blue */
+}
+
+.wpcf7-response-output.success {
+  border-color: green;
+  color: green;
+}
+
+.wpcf7-response-output.error {
+  border-color: red;
+  color: red;
+}
+
+</style>
+
+
+
+   </head>
+   <body class="wp-singular movies-template-default single single-movies postid-5879 wp-custom-logo wp-theme-torofilm side-right login-off ">
+      <div id="aa-wp" class="cont">
+      <%- include("components/header") %>  
+<header class="section-header">
+				<h1 class="section-title">Contact Us</h1>			</header>      
+<div class="entry-content">
+  <div class="wpcf7 js" id="wpcf7-f3490-p5320-o1" lang="en-US" dir="ltr">
+    <form id="contact-form" method="post" action="/contact" class="wpcf7-form" novalidate>
+
+      <p>
+        <label>Your name<br>
+          <input size="40" maxlength="400" name="name" required type="text" class="wpcf7-form-control">
+        </label>
+      </p>
+      <p>
+        <label>Your email<br>
+          <input size="40" maxlength="400" name="email" required type="email" class="wpcf7-form-control">
+        </label>
+      </p>
+      <p>
+        <label>Subject<br>
+          <input size="40" maxlength="400" name="subject" required type="text" class="wpcf7-form-control">
+        </label>
+      </p>
+      <p>
+        <label>Your message (optional)<br>
+          <textarea cols="40" rows="10" maxlength="2000" name="message" class="wpcf7-form-control"></textarea>
+        </label>
+      </p>
+      <p>
+        <button type="submit" class="wpcf7-submit">Submit</button>
+        <span class="wpcf7-spinner" style="display:none;">⏳</span>
+      </p>
+      <div id="response-msg" class="wpcf7-response-output" style="display: none;"></div>
+    </form>
+  </div>
+</div>
+
+
+
+<script>
+document.getElementById('contact-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  const form = this;
+  const spinner = form.querySelector('.wpcf7-spinner');
+  const responseBox = document.getElementById('response-msg');
+
+  const name = form.querySelector('input[name="name"]').value.trim();
+  const email = form.querySelector('input[name="email"]').value.trim();
+  const subject = form.querySelector('input[name="subject"]').value.trim();
+  const message = form.querySelector('textarea[name="message"]').value.trim();
+
+  // frontend validation (ok)
+  if (!name || !email || !subject) {
+    responseBox.style.display = 'block';
+    responseBox.textContent = '❌ Please fill in all required fields.';
+    responseBox.className = 'wpcf7-response-output error';
+    return;
+  }
+
+  spinner.style.display = 'inline-block';
+  responseBox.style.display = 'none';
+
+  // ✅ SEND URL-ENCODED (THIS IS THE FIX)
+  const payload = new URLSearchParams({
+    name,
+    email,
+    subject,
+    message
+  });
+
+  fetch('/contact', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded'
+    },
+    body: payload.toString()
+  })
+  .then(res => res.text())
+  .then(text => {
+    spinner.style.display = 'none';
+    responseBox.style.display = 'block';
+    responseBox.textContent = text;
+
+    if (text.includes('✅')) {
+      form.reset();
+      responseBox.className = 'wpcf7-response-output success';
+    } else {
+      responseBox.className = 'wpcf7-response-output error';
+    }
+  })
+  .catch(() => {
+    spinner.style.display = 'none';
+    responseBox.style.display = 'block';
+    responseBox.textContent = '❌ Something went wrong.';
+    responseBox.className = 'wpcf7-response-output error';
+  });
+});
+</script>
+
+
+
+ <%- include("components/footer") %>  
+      </div>
+
+
+
+
+
+
+   </body>
+</html>

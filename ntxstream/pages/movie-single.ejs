@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en-US" prefix="og: https://ogp.me/ns#">
+   <head>
+      <title><%= title %> - Movie - <%= siteName %></title>
+      <%- include("components/meta") %>
+
+<!-- jQuery (required for OwlCarousel) -->
+<script src="/public/js/jquery-3.6.0.min.js"></script>
+
+<!-- Owl Carousel JS -->
+<script src="/public/js/owl.carousel.min.js"></script>
+   <style>
+.ep-notice {
+    background-color: #a71e1e;
+}
+.ep-notice {
+    max-width: 100%;
+    background-color: #ce2525;
+    text-align: center;
+    padding: 10px;
+}
+</style>
+   </head>
+   <body class="wp-singular movies-template-default single single-movies postid-5879 wp-custom-logo wp-theme-torofilm side-right login-off ">
+      <div id="aa-wp" class="cont">
+<%- include("components/header") %>
+
+
+<%- include("components/details") %>
+
+<% if (adscode?.player1) { %>
+<div class="d-flex-ch j-center">
+  <%- adscode.player1 %>
+</div>
+<% } %>
+ <%- include("components/notice") %>
+<%- include("components/player") %>
+ <%- include("components/default-notice") %>
+<% if (adscode?.player2) { %>
+<div class="d-flex-ch j-center">
+  <%- adscode.player2 %>
+</div>
+<% } %>
+<a class="movie-download-btn" id="openCyberModal">
+
+    <!-- Download SVG Icon -->
+    <svg xmlns="http://www.w3.org/2000/svg" 
+         width="22" 
+         height="22" 
+         viewBox="0 0 24 24" 
+         fill="none" 
+         stroke="currentColor" 
+         stroke-width="2.2" 
+         stroke-linecap="round" 
+         stroke-linejoin="round">
+        <path d="M12 3v12"></path>
+        <path d="M7 10l5 5 5-5"></path>
+        <path d="M5 21h14"></path>
+    </svg>
+
+    <span>Download Now</span>
+
+</a>
+
+<style>
+.movie-download-btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+
+    padding:14px 20px;
+    border-radius:14px;
+
+    background:linear-gradient(135deg,#6d28d9,#9333ea);
+    color:#fff;
+
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:.3px;
+    text-decoration:none;
+
+    cursor:pointer;
+    transition:0.3s ease;
+
+    box-shadow:0 8px 20px rgba(147,51,234,0.35);
+    margin-bottom: 2rem;
+    box-sizing:border-box;
+}
+
+.movie-download-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 12px 28px rgba(147,51,234,0.45);
+}
+
+.movie-download-btn:active{
+    transform:scale(.98);
+}
+
+.movie-download-btn svg{
+    flex-shrink:0;
+}
+</style>
+
+
+
+
+
+         
+         
+         <%- include("components/comment-section") %>
+         
+         
+         
+         
+         </div>
+         <div class="bghd"><img loading="lazy" class="TPostBg" src="<%= item.images.backdrop %>" alt="Background"></div>
+         <div class="bgft"><img loading="lazy" class="TPostBg" src="<%= item.images.backdrop %>" alt="Background"></div>
+         
+         
+         <%- include("components/recommended", { items: recommended }) %>
+        
+        
+         <!--footer-->
+        <%- include("components/footer") %>
+      
+      </div>
+
+
+<script>
+$(document).ready(function(){
+  const owl = $('.owl-carousel');
+
+  owl.owlCarousel({
+    loop: false,
+    margin: 8,
+    nav: true,
+    dots: true,
+    responsive: {
+      0: { items: 2 },
+      576: { items: 3 },
+      768: { items: 4 },
+      1200: { items: 6 },
+      1600: { items: 8 }
+    }
+  });
+
+  function adjustNavElements() {
+    if (window.innerWidth < 1200) {
+      $('.owl-nav').addClass('mobile-nav').removeClass('desktop-nav');
+      $('.owl-prev, .owl-next').hide(); // hide navigation buttons
+    } else {
+      $('.owl-nav').addClass('desktop-nav').removeClass('mobile-nav');
+      $('.owl-prev, .owl-next').show(); // show them back
+    }
+  }
+
+  // Initial call
+  adjustNavElements();
+
+  // On resize
+  $(window).on('resize', adjustNavElements);
+});
+</script>
+
+
+
+   </body>
+</html>
+<div class="mdl" id="mdl-trailer">
+
+  <div class="mdl-cn anm-b">
+
+    <% if (item.trailer) { %>
+
+      <div class="video">
+        <iframe
+          width="560"
+          height="315"
+          src="<%= item.trailer %>"
+          frameborder="0"
+          allow="encrypted-media"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+    <% } %>
+
+    <button
+      class="btn lnk mdl-close aa-mdl"
+      data-mdl="mdl-trailer"
+      type="button">
+
+      <i class="fa-times"></i>
+
+    </button>
+
+  </div>
+
+  <div
+    class="mdl-ovr aa-mdl"
+    data-mdl="mdl-trailer">
+  </div>
+
+</div>
+<div class="mdl" id="mdl-favorites">
+   <div class="mdl-cn anm-b">
+   </div>
+   <div class="mdl-ovr aa-mdl" data-mdl="mdl-favorites"></div>
+</div>

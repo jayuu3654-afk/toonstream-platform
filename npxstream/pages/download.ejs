@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("./components/common") %>
+
+        <!-- PAGE CONTENT -->
+        <main class="p-4 md:p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Download Providers</h1>
+                    <p class="text-sm text-gray-400 mt-1">Manage embed & download link providers · drag to reorder</p>
+                </div>
+                <div class="flex gap-3">
+                    <button id="addProviderBtn" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-2 shadow-lg shadow-indigo-900/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Add Provider
+                    </button>
+                    <button id="saveOrderBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        Save Order
+                    </button>
+                </div>
+            </div>
+
+            <!-- PROVIDERS TABLE -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+                <!-- Toolbar -->
+                <div class="p-4 border-b border-gray-800 flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="flex items-center gap-2">
+                        <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+                            <option value="">Bulk actions</option>
+                            <option value="delete">Delete</option>
+                        </select>
+                        <button id="applyBulkBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700">Apply</button>
+                    </div>
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="searchInput" placeholder="Search providers..." class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-white">
+                        <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                </div>
+
+                <!-- Desktop Table -->
+                <div class="overflow-x-auto hidden md:block">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-900 border-b border-gray-800 text-gray-400 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="p-4 w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600 bg-gray-800"></th>
+                                <th class="p-4 text-left w-12">↕️</th>
+                                <th class="p-4 text-left w-16">#</th>
+                                <th class="p-4 text-left">Name</th>
+                                <th class="p-4 text-left">Match Regex</th>
+                                <th class="p-4 text-left">Embed URL</th>
+                                <th class="p-4 text-left">Download URL</th>
+                                <th class="p-4 text-left w-24">Enabled</th>
+                                <th class="p-4 text-left w-20">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="providersTableBody" class="divide-y divide-gray-800"></tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Cards -->
+                <div id="mobileProvidersList" class="block md:hidden p-3 space-y-3"></div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden py-16 text-center">
+                    <svg class="w-16 h-16 mx-auto text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <p class="text-gray-400 text-lg">No download providers configured.</p>
+                    <p class="text-gray-500 text-sm mt-1">Click "Add Provider" to get started.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ADD/EDIT PROVIDER MODAL -->
+<div id="providerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hidden transition-all">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-md shadow-2xl">
+        <div class="flex items-center justify-between p-5 border-b border-gray-800">
+            <h3 id="modalTitle" class="text-lg font-semibold text-white">➕ Add Download Provider</h3>
+            <button id="closeModalBtn" class="text-gray-400 hover:text-white text-xl">&times;</button>
+        </div>
+        <div class="p-5 space-y-4">
+            <input type="hidden" id="editProviderId">
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Provider Name *</label><input type="text" id="modalName" placeholder="e.g., GDrive" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Match Regex</label><input type="text" id="modalMatch" placeholder="e.g., drive\.google\.com" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Embed URL Template</label><input type="text" id="modalEmbed" placeholder="e.g., /api/embed?url={url}" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Download URL Template</label><input type="text" id="modalDownload" placeholder="e.g., /api/download?url={url}" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div><label class="block text-sm font-medium text-gray-300 mb-1">Position</label><input type="number" id="modalPosition" value="1" min="1" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-gray-300">Enabled</span>
+                <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;">
+                    <input type="checkbox" id="modalEnabled" checked>
+                    <span class="toggle-bg absolute inset-0"></span>
+                    <span class="toggle-knob absolute"></span>
+                </label>
+            </div>
+        </div>
+        <div class="flex gap-3 p-5 border-t border-gray-800">
+            <button id="modalCancelBtn" class="flex-1 px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-gray-300 hover:bg-gray-700 transition">Cancel</button>
+            <button id="modalConfirmBtn" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition font-medium">Save Provider</button>
+        </div>
+    </div>
+</div>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ---------- CONFIG ----------
+        const API_BASE = '/download-providers';
+        const HEADERS = { 'Content-Type': 'application/json', 'x-role': 'admin' };
+
+        // ---------- STATE ----------
+        let providers = [];
+        let filteredProviders = [];
+        let selectedIds = new Set();
+        let editingId = null;
+        let sortableInstance = null;
+
+        // DOM elements
+        const tableBody = document.getElementById('providersTableBody');
+        const mobileList = document.getElementById('mobileProvidersList');
+        const emptyState = document.getElementById('emptyState');
+        const selectAllCheck = document.getElementById('selectAllCheckbox');
+        const bulkActionSelect = document.getElementById('bulkActionSelect');
+        const applyBulkBtn = document.getElementById('applyBulkBtn');
+        const searchInput = document.getElementById('searchInput');
+        const addProviderBtn = document.getElementById('addProviderBtn');
+        const saveOrderBtn = document.getElementById('saveOrderBtn');
+        const providerModal = document.getElementById('providerModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const editProviderId = document.getElementById('editProviderId');
+        const modalName = document.getElementById('modalName');
+        const modalMatch = document.getElementById('modalMatch');
+        const modalEmbed = document.getElementById('modalEmbed');
+        const modalDownload = document.getElementById('modalDownload');
+        const modalPosition = document.getElementById('modalPosition');
+        const modalEnabled = document.getElementById('modalEnabled');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalCancelBtn = document.getElementById('modalCancelBtn');
+        const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+        // ---------- UTILS ----------
+        function escapeHtml(str) { return String(str||'').replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+        // ---------- API CALLS ----------
+        async function fetchProviders() {
+            try {
+                const res = await fetch(API_BASE, { headers: HEADERS });
+                const json = await res.json();
+                if (json.success) {
+                    providers = json.data.map(p => ({
+                        id: p._id,
+                        name: p.name || '',
+                        match: p.match || '',
+                        embed: p.embed || '',
+                        download: p.download || '',
+                        position: Number(p.position || 0),
+                        enabled: p.enabled
+                    }));
+                    providers.sort((a, b) => a.position - b.position);
+                } else {
+                    providers = [];
+                    console.error(json.error);
+                }
+            } catch (err) {
+                console.error('Fetch error:', err);
+                providers = [];
+            }
+            applyFilterAndRender();
+        }
+
+        async function createProvider(data) {
+            const res = await fetch(API_BASE, { method:'POST', headers: HEADERS, body: JSON.stringify(data) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function updateProvider(id, data) {
+            const res = await fetch(`${API_BASE}/${id}`, { method:'PUT', headers: HEADERS, body: JSON.stringify(data) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function toggleProviderStatus(id) {
+            const res = await fetch(`${API_BASE}/${id}/status`, {
+                method: 'PATCH',
+                headers: {
+                    ...HEADERS,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({})
+                });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function deleteProvider(id) {
+            const res = await fetch(`${API_BASE}/${id}`, { method:'DELETE', headers: HEADERS });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function bulkDeleteProviders(ids) {
+            const res = await fetch(`${API_BASE}/bulk`, { method:'DELETE', headers: HEADERS, body: JSON.stringify({ids}) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function saveOrderToBackend(items) {
+            const res = await fetch(`${API_BASE}/reorder/all`, { method:'PUT', headers: HEADERS, body: JSON.stringify({items}) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        // ---------- FILTER & RENDER ----------
+        function applyFilterAndRender() {
+            const term = searchInput.value.trim().toLowerCase();
+            if (!term) filteredProviders = [...providers];
+            else filteredProviders = providers.filter(p => p.name.toLowerCase().includes(term) || p.match.toLowerCase().includes(term));
+            renderTableAndCards();
+        }
+
+        function renderTableAndCards() {
+            if (filteredProviders.length === 0) {
+                tableBody.innerHTML = ''; mobileList.innerHTML = ''; emptyState.classList.remove('hidden');
+                if (sortableInstance) sortableInstance.destroy(); sortableInstance = null;
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            let desktopRows = '', mobileCards = '';
+            filteredProviders.forEach((provider, idx) => {
+                const checked = selectedIds.has(provider.id) ? 'checked' : '';
+                const enabledChecked = provider.enabled ? 'checked' : '';
+                desktopRows += `<tr data-id="${provider.id}" class="border-b border-gray-800 hover:bg-gray-800/30 transition">
+                    <td class="p-4"><input type="checkbox" class="provider-checkbox rounded border-gray-600 bg-gray-800" data-id="${provider.id}" ${checked}></td>
+                    <td class="p-4"><div class="drag-handle text-gray-500 hover:text-indigo-400 inline-block"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/></svg></div></td>
+                    <td class="p-4 text-gray-400 font-mono">${provider.position}</td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(provider.name)}" class="provider-name-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none" data-id="${provider.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(provider.match)}" class="provider-match-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none font-mono" data-id="${provider.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(provider.embed)}" class="provider-embed-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none font-mono" data-id="${provider.id}"></td>
+                    <td class="p-4"><input type="text" value="${escapeHtml(provider.download)}" class="provider-download-input w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-white text-sm focus:ring-1 focus:ring-indigo-500 outline-none font-mono" data-id="${provider.id}"></td>
+                    <td class="p-4">
+                        <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;">
+                            <input type="checkbox" class="provider-toggle" data-id="${provider.id}" ${enabledChecked}>
+                            <span class="toggle-bg absolute inset-0"></span>
+                            <span class="toggle-knob absolute"></span>
+                        </label>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex gap-2 row-actions">
+                            <button class="edit-btn text-indigo-400 hover:text-indigo-300" data-id="${provider.id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                            <button class="delete-btn text-rose-400 hover:text-rose-300" data-id="${provider.id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                        </div>
+                    </td>
+                </tr>`;
+                mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" data-id="${provider.id}">
+                    <div class="flex items-start gap-2"><input type="checkbox" class="provider-checkbox mt-1" data-id="${provider.id}" ${checked}><div class="flex-1">
+                        <div class="flex items-center justify-between"><span class="font-medium text-white">${escapeHtml(provider.name)}</span><span class="text-xs text-gray-500">#${provider.position}</span></div>
+                        <div class="text-xs text-gray-400 mt-1 font-mono">Match: ${escapeHtml(provider.match || '—')}</div>
+                        <div class="text-xs text-gray-400 font-mono">Embed: ${escapeHtml(provider.embed || '—')}</div>
+                        <div class="text-xs text-gray-400 font-mono">Download: ${escapeHtml(provider.download || '—')}</div>
+                        <div class="flex justify-between items-center mt-3">
+                            <label class="toggle-wrapper relative inline-block" style="height: 24px; width: 48px;"><input type="checkbox" class="provider-toggle" data-id="${provider.id}" ${enabledChecked}><span class="toggle-bg absolute inset-0"></span><span class="toggle-knob absolute"></span></label>
+                            <div class="flex gap-2">
+                                <button class="edit-btn text-indigo-400" data-id="${provider.id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                                <button class="delete-btn text-rose-400" data-id="${provider.id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+                            </div>
+                        </div>
+                    </div></div>
+                </div>`;
+            });
+            tableBody.innerHTML = desktopRows;
+            mobileList.innerHTML = mobileCards;
+            attachTableEvents();
+            initSortable();
+        }
+
+        function attachTableEvents() {
+            document.querySelectorAll('.provider-checkbox').forEach(cb => cb.addEventListener('change', e => {
+                const id = cb.dataset.id; cb.checked ? selectedIds.add(id) : selectedIds.delete(id);
+                updateSelectAll();
+            }));
+            document.querySelectorAll('.provider-toggle').forEach(tgl => tgl.addEventListener('change', async e => {
+                const id = tgl.dataset.id;
+                const success = await toggleProviderStatus(id);
+                if (success) {
+                    const p = providers.find(pr => pr.id === id);
+                    if (p) p.enabled = !p.enabled;
+                } else {
+                    tgl.checked = !tgl.checked;
+                }
+                applyFilterAndRender();
+            }));
+            document.querySelectorAll('.provider-name-input').forEach(input => input.addEventListener('change', async e => {
+                const id = e.target.dataset.id;
+                await updateProvider(id, { name: e.target.value.trim() });
+            }));
+            document.querySelectorAll('.provider-match-input').forEach(input => input.addEventListener('change', async e => {
+                const id = e.target.dataset.id;
+                await updateProvider(id, { match: e.target.value.trim() });
+            }));
+            document.querySelectorAll('.provider-embed-input').forEach(input => input.addEventListener('change', async e => {
+                const id = e.target.dataset.id;
+                await updateProvider(id, { embed: e.target.value.trim() });
+            }));
+            document.querySelectorAll('.provider-download-input').forEach(input => input.addEventListener('change', async e => {
+                const id = e.target.dataset.id;
+                await updateProvider(id, { download: e.target.value.trim() });
+            }));
+            document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', e => openEditModal(btn.dataset.id)));
+            document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', async e => {
+                const id = btn.dataset.id;
+                if (!confirm('Delete this provider?')) return;
+                if (await deleteProvider(id)) { selectedIds.delete(id); await fetchProviders(); }
+            }));
+        }
+
+        function updateSelectAll() {
+            const all = document.querySelectorAll('.provider-checkbox');
+            const checked = document.querySelectorAll('.provider-checkbox:checked');
+            selectAllCheck.checked = all.length > 0 && checked.length === all.length;
+            selectAllCheck.indeterminate = checked.length > 0 && checked.length < all.length;
+        }
+
+        function initSortable() {
+            const container = tableBody;
+            if (!container || filteredProviders.length === 0) return;
+            if (sortableInstance) sortableInstance.destroy();
+            sortableInstance = new Sortable(container, {
+                handle: '.drag-handle',
+                animation: 200,
+                ghostClass: 'sortable-ghost',
+                dragClass: 'sortable-drag',
+                onEnd: async function() {
+                    const rows = [...document.querySelectorAll('#providersTableBody tr')];
+                    const items = rows.map((row, idx) => ({ id: row.dataset.id, position: idx + 1 }));
+                    const success = await saveOrderToBackend(items);
+                    if (success) await fetchProviders();
+                    else await fetchProviders();
+                }
+            });
+        }
+
+        // ---------- MODAL ----------
+        function openAddModal() {
+            editingId = null;
+            editProviderId.value = '';
+            modalTitle.textContent = '➕ Add Download Provider';
+            modalName.value = '';
+            modalMatch.value = '';
+            modalEmbed.value = '';
+            modalDownload.value = '';
+            modalPosition.value = providers.length ? Math.max(...providers.map(p => p.position), 0) + 1 : 1;
+            modalEnabled.checked = true;
+            providerModal.classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const provider = providers.find(p => p.id === id);
+            if (!provider) return;
+            editingId = id;
+            editProviderId.value = id;
+            modalTitle.textContent = '✏️ Edit Download Provider';
+            modalName.value = provider.name || '';
+            modalMatch.value = provider.match || '';
+            modalEmbed.value = provider.embed || '';
+            modalDownload.value = provider.download || '';
+            modalPosition.value = provider.position || 1;
+            modalEnabled.checked = provider.enabled;
+            providerModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            providerModal.classList.add('hidden');
+        }
+
+        async function handleModalSave() {
+            const name = modalName.value.trim();
+            if (!name) return alert('Provider name required');
+            const data = {
+                name,
+                match: modalMatch.value.trim(),
+                embed: modalEmbed.value.trim(),
+                download: modalDownload.value.trim(),
+                position: parseInt(modalPosition.value, 10) || 1,
+                enabled: modalEnabled.checked
+            };
+            let success;
+            if (editingId) success = await updateProvider(editingId, data);
+            else success = await createProvider(data);
+            if (success) { closeModal(); await fetchProviders(); }
+        }
+
+        // ---------- BULK ACTIONS ----------
+        async function handleBulkApply() {
+            const action = bulkActionSelect.value;
+            if (action !== 'delete') return;
+            const ids = Array.from(selectedIds);
+            if (ids.length === 0) return alert('No providers selected');
+            if (!confirm(`Delete ${ids.length} provider(s)?`)) return;
+            if (await bulkDeleteProviders(ids)) { selectedIds.clear(); await fetchProviders(); }
+        }
+
+        // ---------- HEADER & SIDEBAR ----------
+        function updateDateTime() {
+            const now = new Date(); const h = now.getHours();
+            document.getElementById('greeting').textContent = h<12?'Good Morning':h<18?'Good Afternoon':'Good Evening';
+            document.getElementById('currentDateTime').textContent = now.toLocaleString('en-US', {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+        }
+        updateDateTime(); setInterval(updateDateTime, 1000);
+        const sidebar = document.getElementById('sidebar'), overlay = document.getElementById('sidebarOverlay');
+        document.getElementById('menuToggle').onclick = () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); };
+        document.getElementById('closeSidebarMobile').onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+        overlay.onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+        window.onresize = () => { if(window.innerWidth>=768){ sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); } };
+
+        // ---------- EVENT LISTENERS ----------
+        addProviderBtn.addEventListener('click', openAddModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        modalCancelBtn.addEventListener('click', closeModal);
+        modalConfirmBtn.addEventListener('click', handleModalSave);
+        providerModal.addEventListener('click', e => { if (e.target === providerModal) closeModal(); });
+        searchInput.addEventListener('input', () => { applyFilterAndRender(); selectedIds.clear(); });
+        selectAllCheck.addEventListener('change', e => {
+            document.querySelectorAll('.provider-checkbox').forEach(cb => {
+                cb.checked = e.target.checked;
+                const id = cb.dataset.id;
+                e.target.checked ? selectedIds.add(id) : selectedIds.delete(id);
+            });
+        });
+        applyBulkBtn.addEventListener('click', handleBulkApply);
+        saveOrderBtn.addEventListener('click', async () => {
+            const items = providers.map((p, idx) => ({ id: p.id, position: idx + 1 }));
+            const success = await saveOrderToBackend(items);
+            if (success) { alert('✅ Order saved'); await fetchProviders(); }
+        });
+
+        // ---------- INIT ----------
+        fetchProviders();
+    })();
+</script>
+</body>
+</html>

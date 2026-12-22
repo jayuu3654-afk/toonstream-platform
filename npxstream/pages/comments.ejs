@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%- include("./components/common") %>
+
+<!-- MAIN COMMENTS PAGE (WordPress structure, dark SaaS UI) -->
+<main class="p-4 md:p-6 space-y-6">
+
+    <!-- Tabs: All | Mine | Pending | Approved | Spam | Trash (with counts) -->
+    <div class="flex flex-wrap items-center gap-1 border-b border-gray-800 text-sm">
+        <button data-tab="all" class="tab-btn px-4 py-2 text-indigo-400 border-b-2 border-indigo-400 font-medium">All <span id="allCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+        <button data-tab="mine" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Mine <span id="mineCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+        <button data-tab="pending" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Pending <span id="pendingCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+        <button data-tab="approved" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Approved <span id="approvedCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+        <button data-tab="spam" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Spam <span id="spamCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+        <button data-tab="trash" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Trash <span id="trashCount" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+    </div>
+
+    <!-- Top controls: search + bulk actions + filter -->
+    <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <div class="relative flex-1 min-w-[240px]">
+            <input type="text" id="searchInput" placeholder="Search comments..." class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition">
+            <svg class="absolute left-3 top-3 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        </div>
+        <button id="searchBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition">Search Comments</button>
+        <div class="flex gap-2 w-full sm:w-auto">
+            <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none">
+                <option value="">Bulk actions</option>
+                <option value="approve">Approve</option>
+                <option value="spam">Mark as Spam</option>
+                <option value="trash">Move to Trash</option>
+                <option value="delete">Delete Permanently</option>
+            </select>
+            <button id="applyBulk" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition">Apply</button>
+        </div>
+        <select id="filterDate" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none">
+            <option value="">All dates</option>
+            <option value="today">Today</option>
+            <option value="thisweek">This week</option>
+        </select>
+    </div>
+
+    <!-- Comments table container (modern dark) -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-x-auto">
+        <!-- desktop table (hidden on mobile) -->
+        <table class="w-full text-sm hidden md:table">
+            <thead class="border-b border-gray-800 text-gray-400">
+                <tr>
+                    <th class="p-4 text-left w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600 bg-gray-800 text-indigo-600"></th>
+                    <th class="p-4 text-left">Author</th>
+                    <th class="p-4 text-left w-2/5">Comment</th>
+                    <th class="p-4 text-left">In Response To</th>
+                    <th class="p-4 text-left">Date</th>
+                </tr>
+            </thead>
+            <tbody id="commentsTableBody" class="divide-y divide-gray-800">
+                <!-- injected via JS -->
+            </tbody>
+        </table>
+
+        <!-- mobile card list (visible only on small screens) -->
+        <div id="mobileCommentsList" class="block md:hidden p-2 space-y-3">
+            <!-- injected via JS -->
+        </div>
+    </div>
+
+    <!-- Pagination with only Previous/Next -->
+    <div id="pagination" class="flex flex-col sm:flex-row items-center justify-between mt-4 gap-3">
+        <span id="showingInfo" class="text-sm text-gray-400"></span>
+        <div class="flex items-center gap-2">
+            <button id="prevPage" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-xl text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+            <button id="nextPage" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-xl text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+        </div>
+    </div>
+
+    <!-- Empty state (hidden by default) -->
+    <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 px-4 bg-gray-900/40 border border-gray-800 rounded-2xl">
+        <svg class="w-16 h-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+        <p class="text-gray-400 text-lg">No comments found</p>
+    </div>
+</main>
+</div>
+</div>
+
+<!-- overlay for mobile sidebar -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<style>
+/* Comment text area – limit width and max-height */
+.comment-content-wrapper {
+    max-width: 350px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+.comment-text {
+    max-height: 3.6em; /* ~2 lines */
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+}
+.comment-text.expanded {
+    max-height: none;
+}
+.more-btn {
+    color: #818cf8;
+    cursor: pointer;
+    font-size: 0.75rem;
+}
+.more-btn:hover {
+    text-decoration: underline;
+}
+</style>
+
+<!-- JavaScript -->
+<script>
+    (function() {
+        // --- Pass data from backend ---
+    const commentsFromBackend = <%- JSON.stringify(comments).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') %>;
+    const currentUser = <%- JSON.stringify(user).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') %>;
+
+        // --- Format comments data for frontend ---
+        const commentsData = commentsFromBackend.map((comment, index) => {
+            const colors = ['indigo', 'purple', 'amber', 'emerald', 'sky', 'rose', 'blue', 'pink', 'cyan', 'teal'];
+            const avatarColor = colors[index % colors.length];
+
+            let status = 'pending';
+            if (comment.approved === true) status = 'approved';
+            if (comment.spam === true) status = 'spam';
+            if (comment.trash === true) status = 'trash';
+
+            return {
+                id: comment._id,
+                author: comment.author || 'Anonymous',
+                email: comment.email || 'no-email@example.com',
+                ip: comment.ip || '0.0.0.0',
+                avatarColor: avatarColor,
+                content: comment.content || comment.text || '',
+                post: comment.post_title || 'Unknown Post',
+                slug: comment.post_slug || '',
+                postId: comment.post_id || 'unknown',
+                date: comment.created_at || comment.date || new Date().toISOString(),
+                status: status,
+                replyTo: comment.reply_to || 'Admin',
+                parent_id: comment.parent_id,
+                approved: comment.approved || false
+            };
+        });
+
+        // --- greeting / date / sidebar (identical) ---
+        function updateHeaderDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl) {
+                if (hours < 12) greetingEl.textContent = 'Good Morning';
+                else if (hours < 18) greetingEl.textContent = 'Good Afternoon';
+                else greetingEl.textContent = 'Good Evening';
+            }
+            const dateTimeEl = document.getElementById('currentDateTime');
+            if (dateTimeEl) {
+                const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                dateTimeEl.textContent = now.toLocaleDateString('en-US', options) + ' · ' + now.getFullYear();
+            }
+        }
+        updateHeaderDateTime();
+        setInterval(updateHeaderDateTime, 1000);
+
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeBtn = document.getElementById('closeSidebarMobile');
+        function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+        function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        });
+        if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+        // DOM elements
+        const tableBody = document.getElementById('commentsTableBody');
+        const mobileList = document.getElementById('mobileCommentsList');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const filterDate = document.getElementById('filterDate');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const bulkActionSelect = document.getElementById('bulkActionSelect');
+        const applyBulk = document.getElementById('applyBulk');
+
+        // Count spans
+        const allCountSpan = document.getElementById('allCount');
+        const mineCountSpan = document.getElementById('mineCount');
+        const pendingCountSpan = document.getElementById('pendingCount');
+        const approvedCountSpan = document.getElementById('approvedCount');
+        const spamCountSpan = document.getElementById('spamCount');
+        const trashCountSpan = document.getElementById('trashCount');
+
+        let currentTab = 'all';
+        let searchTerm = '';
+        let dateFilter = '';
+
+        // Pagination variables
+        const COMMENTS_PER_PAGE = 10;
+        let currentPage = 1;
+        let totalPages = 1;
+
+        // Helper to filter data
+        function getFilteredComments() {
+            return commentsData.filter(c => {
+                if (currentTab === 'mine') {
+                    if (c.author !== currentUser.name) return false;
+                } else if (currentTab !== 'all' && c.status !== currentTab) return false;
+
+                if (searchTerm) {
+                    const term = searchTerm.toLowerCase();
+                    if (!c.author.toLowerCase().includes(term) &&
+                        !c.content.toLowerCase().includes(term) &&
+                        !c.email.toLowerCase().includes(term)) return false;
+                }
+                if (dateFilter === 'today') {
+                    const today = new Date().toDateString();
+                    if (new Date(c.date).toDateString() !== today) return false;
+                } else if (dateFilter === 'thisweek') {
+                    const now = new Date();
+                    const d = new Date(c.date);
+                    const diff = (now - d) / (1000 * 60 * 60 * 24);
+                    if (diff > 7) return false;
+                }
+                return true;
+            });
+        }
+
+        function getPaginatedComments() {
+            const filtered = getFilteredComments();
+            totalPages = Math.ceil(filtered.length / COMMENTS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * COMMENTS_PER_PAGE;
+            return filtered.slice(start, start + COMMENTS_PER_PAGE);
+        }
+
+        // Update tab counts
+        function updateCounts() {
+            const allComments = commentsData;
+            const mineComments = commentsData.filter(c => c.author === currentUser.name);
+            const pendingComments = commentsData.filter(c => c.status === 'pending');
+            const approvedComments = commentsData.filter(c => c.status === 'approved');
+            const spamComments = commentsData.filter(c => c.status === 'spam');
+            const trashComments = commentsData.filter(c => c.status === 'trash');
+
+            if (allCountSpan) allCountSpan.textContent = allComments.length;
+            if (mineCountSpan) mineCountSpan.textContent = mineComments.length;
+            if (pendingCountSpan) pendingCountSpan.textContent = pendingComments.length;
+            if (approvedCountSpan) approvedCountSpan.textContent = approvedComments.length;
+            if (spamCountSpan) spamCountSpan.textContent = spamComments.length;
+            if (trashCountSpan) trashCountSpan.textContent = trashComments.length;
+        }
+
+        // API Functions with optional skipConfirm
+        async function approveComment(id) {
+            try {
+                const response = await fetch(`/comments/approve/${id}`);
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to approve comment');
+                }
+            } catch (error) {
+                console.error('Error approving comment:', error);
+                alert('Error approving comment');
+            }
+        }
+
+        async function deleteComment(id, skipConfirm = false) {
+            if (!skipConfirm && !confirm('Are you sure you want to permanently delete this comment?')) return;
+            try {
+                const response = await fetch(`/comments/delete/${id}`);
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to delete comment');
+                }
+            } catch (error) {
+                console.error('Error deleting comment:', error);
+                alert('Error deleting comment');
+            }
+        }
+
+        async function replyComment(id, content) {
+            if (!content.trim()) return;
+            try {
+                const formData = new URLSearchParams();
+                formData.append('content', content);
+
+                const response = await fetch(`/comments/reply/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString()
+                });
+
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to post reply');
+                }
+            } catch (error) {
+                console.error('Error replying:', error);
+                alert('Error posting reply');
+            }
+        }
+
+        async function editComment(id, data) {
+            try {
+                const formData = new URLSearchParams();
+                formData.append('author', data.author);
+                formData.append('email', data.email);
+                formData.append('content', data.content);
+                formData.append('approved', data.approved);
+                formData.append('post_name', data.post_name);
+                if (data.parent_id) formData.append('parent_id', data.parent_id);
+                if (data.post_id) formData.append('post_id', data.post_id);
+
+                const response = await fetch(`/comments/edit/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString()
+                });
+
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to edit comment');
+                }
+            } catch (error) {
+                console.error('Error editing:', error);
+                alert('Error editing comment');
+            }
+        }
+
+        async function spamComment(id, skipConfirm = false) {
+            if (!skipConfirm && !confirm('Mark this comment as spam?')) return;
+            try {
+                const response = await fetch(`/comments/spam/${id}`);
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to mark as spam');
+                }
+            } catch (error) {
+                console.error('Error marking spam:', error);
+                alert('Error marking as spam');
+            }
+        }
+
+        async function trashComment(id, skipConfirm = false) {
+            if (!skipConfirm && !confirm('Move this comment to trash?')) return;
+            try {
+                const response = await fetch(`/comments/trash/${id}`);
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to move to trash');
+                }
+            } catch (error) {
+                console.error('Error trashing:', error);
+                alert('Error moving to trash');
+            }
+        }
+
+        // Render both desktop and mobile
+        function renderComments() {
+            const paginated = getPaginatedComments();
+            if (paginated.length === 0) {
+                if (tableBody) tableBody.innerHTML = '';
+                if (mobileList) mobileList.innerHTML = '';
+                if (emptyState) emptyState.classList.remove('hidden');
+                renderPagination();
+                return;
+            }
+            if (emptyState) emptyState.classList.add('hidden');
+
+            let desktopRows = '';
+            let mobileCards = '';
+
+            paginated.forEach(c => {
+                const borderColor =
+                    c.status === 'pending' ? 'border-l-4 border-amber-400' :
+                    c.status === 'approved' ? 'border-l-4 border-emerald-400' :
+                    c.status === 'spam' ? 'border-l-4 border-rose-400' :
+                    c.status === 'trash' ? 'border-l-4 border-gray-600' : 'border-l-4 border-transparent';
+
+                const avatarBg = {
+                    indigo: 'bg-indigo-600', purple: 'bg-purple-600', amber: 'bg-amber-600',
+                    emerald: 'bg-emerald-600', sky: 'bg-sky-600', rose: 'bg-rose-600',
+                    blue: 'bg-blue-600', pink: 'bg-pink-600', cyan: 'bg-cyan-600', teal: 'bg-teal-600'
+                }[c.avatarColor] || 'bg-gray-700';
+
+                const dateStr = new Date(c.date).toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+                const authorInitials = c.author.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+
+                const escapeHtml = (str) => {
+                    if (!str) return '';
+                    return str.replace(/[&<>]/g, function(m) {
+                        if (m === '&') return '&amp;';
+                        if (m === '<') return '&lt;';
+                        if (m === '>') return '&gt;';
+                        return m;
+                    });
+                };
+
+                const safeAuthor = escapeHtml(c.author);
+                const safeEmail = escapeHtml(c.email);
+                const safeContent = escapeHtml(c.content);
+                const safePost = escapeHtml(c.post);
+                const SITE_URL = "<%= siteUrl %>";
+                const postUrl = c.slug ? `${SITE_URL}/${c.slug}` : '#';
+
+                const commentId = c.id;
+                const contentHtml = `
+                    <div class="comment-content-wrapper">
+                        <div class="comment-text" id="comment-text-${commentId}">${safeContent}</div>
+                        ${c.content.length > 80 ? `<span class="more-btn" data-id="${commentId}" data-action="more">...More</span>` : ''}
+                    </div>`;
+
+                // Desktop row
+                desktopRows += `<tr class="bg-gray-900 hover:bg-gray-800/50 transition ${borderColor}" data-comment-id="${commentId}">
+                    <td class="p-4"><input type="checkbox" class="comment-checkbox rounded border-gray-600 bg-gray-800 text-indigo-600" data-id="${commentId}"></td>
+                    <td class="p-4">
+                        <div class="flex items-start gap-2">
+                            <div class="w-8 h-8 rounded-full ${avatarBg} flex items-center justify-center text-xs font-bold text-white shrink-0">${authorInitials}</div>
+                            <div>
+                                <div class="text-white font-medium text-sm">${safeAuthor}</div>
+                                <div class="text-xs text-gray-400">${safeEmail}</div>
+                                <div class="text-xs text-gray-500">IP: ${c.ip}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <div class="text-xs text-gray-500">In reply to ${escapeHtml(c.replyTo) || 'user'}</div>
+                        ${contentHtml}
+                        <div class="flex flex-wrap gap-3 mt-2 text-xs">
+                            <button class="reply-toggle text-indigo-400 hover:underline" data-id="${commentId}">Reply</button>
+                            ${c.status !== 'approved' ? `<button class="approve-btn text-emerald-400 hover:underline" data-id="${commentId}">Approve</button>` : ''}
+                            <button class="edit-btn text-gray-400 hover:text-indigo-400" data-id="${commentId}">Edit</button>
+                            ${c.status !== 'spam' ? `<button class="spam-btn text-amber-400 hover:underline" data-id="${commentId}">Spam</button>` : ''}
+                            ${c.status !== 'trash' ? `<button class="delete-btn text-rose-400 hover:underline" data-id="${commentId}">Delete</button>` : ''}
+                        </div>
+                        <div class="reply-box hidden mt-3">
+                            <textarea rows="2" placeholder="Write a reply..." class="reply-content w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white"></textarea>
+                            <div class="flex gap-2 mt-2">
+                                <button class="send-reply px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-500" data-id="${commentId}">Send</button>
+                                <button class="cancel-reply px-3 py-1.5 text-xs bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700">Cancel</button>
+                            </div>
+                        </div>
+                        <div class="edit-box hidden mt-3">
+                            <input type="text" class="edit-author w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white mb-2" placeholder="Author" value="${safeAuthor}">
+                            <input type="email" class="edit-email w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white mb-2" placeholder="Email" value="${safeEmail}">
+                            <textarea rows="2" class="edit-content w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white mb-2">${safeContent}</textarea>
+                            <input type="text" class="edit-post w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white mb-2" placeholder="Post Name" value="${safePost}">
+                            <div class="flex gap-2">
+                                <button class="save-edit px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-500" data-id="${commentId}">Save</button>
+                                <button class="cancel-edit px-3 py-1.5 text-xs bg-gray-800 text-gray-300 rounded-lg hover:bg-gray-700">Cancel</button>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <a href="${postUrl}" target="_blank" class="text-indigo-400 text-sm hover:underline">${safePost}</a>
+                        <div class="text-xs text-gray-500 mt-1"><a href="${postUrl}" target="_blank">View</a></div>
+                    </td>
+                    <td class="p-4 text-gray-400 text-sm">${dateStr}</td>
+                </tr>`;
+
+                // Mobile card
+                mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 ${borderColor}" data-comment-id="${commentId}">
+                    <div class="flex items-start gap-2">
+                        <input type="checkbox" class="comment-checkbox mt-1 rounded border-gray-600 bg-gray-800 text-indigo-600" data-id="${commentId}">
+                        <div class="w-8 h-8 rounded-full ${avatarBg} flex items-center justify-center text-xs font-bold text-white shrink-0">${authorInitials}</div>
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-white font-medium">${safeAuthor}</span>
+                                <span class="text-xs text-gray-500">${new Date(c.date).toLocaleDateString()}</span>
+                            </div>
+                            <div class="text-xs text-gray-400">${safeEmail}</div>
+                            <div class="text-xs text-gray-500 mt-1">IP ${c.ip}</div>
+                            ${contentHtml}
+                            <div class="text-xs text-gray-500 mt-1">
+                                on
+                                <a href="${postUrl}" target="_blank" class="text-indigo-400 hover:underline">${safePost}</a>
+                            </div>
+                            <div class="flex flex-wrap gap-3 mt-3 text-xs">
+                                <button class="reply-toggle text-indigo-400 hover:underline" data-id="${commentId}">Reply</button>
+                                ${c.status !== 'approved' ? `<button class="approve-btn text-emerald-400 hover:underline" data-id="${commentId}">Approve</button>` : ''}
+                                <button class="edit-btn text-gray-400 hover:text-indigo-400" data-id="${commentId}">Edit</button>
+                                ${c.status !== 'spam' ? `<button class="spam-btn text-amber-400 hover:underline" data-id="${commentId}">Spam</button>` : ''}
+                                ${c.status !== 'trash' ? `<button class="delete-btn text-rose-400 hover:underline" data-id="${commentId}">Delete</button>` : ''}
+                            </div>
+                            <div class="reply-box hidden mt-2">
+                                <textarea rows="2" placeholder="Reply..." class="reply-content w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"></textarea>
+                                <div class="flex gap-2 mt-2"><button class="send-reply px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg" data-id="${commentId}">Send</button><button class="cancel-reply px-3 py-1.5 text-xs bg-gray-800 text-gray-300 rounded-lg">Cancel</button></div>
+                            </div>
+                            <div class="edit-box hidden mt-2">
+                                <input type="text" class="edit-author w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-2" placeholder="Author" value="${safeAuthor}">
+                                <input type="email" class="edit-email w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-2" placeholder="Email" value="${safeEmail}">
+                                <textarea rows="2" class="edit-content w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-2">${safeContent}</textarea>
+                                <input type="text" class="edit-post w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-2" placeholder="Post Name" value="${safePost}">
+                                <div class="flex gap-2"><button class="save-edit px-3 py-1.5 text-xs bg-indigo-600 text-white rounded-lg" data-id="${commentId}">Save</button><button class="cancel-edit px-3 py-1.5 text-xs bg-gray-800 text-gray-300 rounded-lg">Cancel</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            if (tableBody) tableBody.innerHTML = desktopRows;
+            if (mobileList) mobileList.innerHTML = mobileCards;
+
+            attachRowEvents();
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const filtered = getFilteredComments();
+            totalPages = Math.ceil(filtered.length / COMMENTS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            const showingInfo = document.getElementById('showingInfo');
+
+            const start = (currentPage - 1) * COMMENTS_PER_PAGE + 1;
+            const end = Math.min(currentPage * COMMENTS_PER_PAGE, filtered.length);
+            showingInfo.textContent = `Showing ${start}–${end} of ${filtered.length} comments`;
+
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+        }
+
+        function attachRowEvents() {
+            // Reply toggle
+            document.querySelectorAll('.reply-toggle').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const row = e.target.closest('tr') || e.target.closest('.bg-gray-900');
+                    const replyBox = row?.querySelector('.reply-box');
+                    if (replyBox) replyBox.classList.toggle('hidden');
+                });
+            });
+
+            document.querySelectorAll('.cancel-reply').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const replyBox = e.target.closest('.reply-box');
+                    if (replyBox) replyBox.classList.add('hidden');
+                });
+            });
+
+            document.querySelectorAll('.send-reply').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.getAttribute('data-id');
+                    const replyBox = e.target.closest('.reply-box');
+                    const textarea = replyBox?.querySelector('.reply-content');
+                    const content = textarea?.value || '';
+                    replyComment(id, content);
+                });
+            });
+
+            // Edit toggle
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const row = e.target.closest('tr') || e.target.closest('.bg-gray-900');
+                    const editBox = row?.querySelector('.edit-box');
+                    if (editBox) editBox.classList.toggle('hidden');
+                });
+            });
+
+            document.querySelectorAll('.cancel-edit').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const editBox = e.target.closest('.edit-box');
+                    if (editBox) editBox.classList.add('hidden');
+                });
+            });
+
+            document.querySelectorAll('.save-edit').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.getAttribute('data-id');
+                    const editBox = e.target.closest('.edit-box');
+                    const author = editBox?.querySelector('.edit-author')?.value || '';
+                    const email = editBox?.querySelector('.edit-email')?.value || '';
+                    const content = editBox?.querySelector('.edit-content')?.value || '';
+                    const post_name = editBox?.querySelector('.edit-post')?.value || '';
+
+                    editComment(id, {
+                        author: author,
+                        email: email,
+                        content: content,
+                        approved: true,
+                        post_name: post_name
+                    });
+                });
+            });
+
+            // Approve
+            document.querySelectorAll('.approve-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const id = btn.getAttribute('data-id');
+                    approveComment(id);
+                });
+            });
+
+            // Spam
+            document.querySelectorAll('.spam-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const id = btn.getAttribute('data-id');
+                    spamComment(id);
+                });
+            });
+
+            // Delete/Trash (single click)
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const id = btn.getAttribute('data-id');
+                    deleteComment(id);
+                });
+            });
+
+            // More/Less toggle for long comments
+            document.querySelectorAll('.more-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.getAttribute('data-id');
+                    const textDiv = document.getElementById(`comment-text-${id}`);
+                    if (textDiv) {
+                        if (textDiv.classList.contains('expanded')) {
+                            textDiv.classList.remove('expanded');
+                            btn.textContent = '...More';
+                        } else {
+                            textDiv.classList.add('expanded');
+                            btn.textContent = 'Less';
+                        }
+                    }
+                });
+            });
+        }
+
+        // Tab switching
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                tabBtns.forEach(b => {
+                    b.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-400');
+                    b.classList.add('text-gray-400');
+                });
+                e.currentTarget.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-400');
+                currentTab = e.currentTarget.dataset.tab;
+                currentPage = 1; // reset page
+                renderComments();
+            });
+        });
+
+        // Search
+        function performSearch() {
+            searchTerm = searchInput.value;
+            currentPage = 1;
+            renderComments();
+        }
+        if (searchBtn) searchBtn.addEventListener('click', performSearch);
+        if (searchInput) {
+            searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        }
+
+        // Filter date
+        if (filterDate) {
+            filterDate.addEventListener('change', (e) => {
+                dateFilter = e.target.value;
+                currentPage = 1;
+                renderComments();
+            });
+        }
+
+        // Select all
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', (e) => {
+                document.querySelectorAll('.comment-checkbox').forEach(cb => cb.checked = e.target.checked);
+            });
+        }
+
+        // Bulk actions (single confirm + correct mapping + delete permanently)
+        if (applyBulk) {
+            applyBulk.addEventListener('click', async () => {
+                const action = bulkActionSelect.value;
+                if (!action) return;
+                const selected = document.querySelectorAll('.comment-checkbox:checked');
+                if (selected.length === 0) return alert('No comments selected');
+
+                let confirmMsg = '';
+                if (action === 'trash') confirmMsg = `Move ${selected.length} comment(s) to trash?`;
+                else if (action === 'approve') confirmMsg = `Approve ${selected.length} comment(s)?`;
+                else if (action === 'spam') confirmMsg = `Mark ${selected.length} comment(s) as spam?`;
+                else if (action === 'delete') confirmMsg = `Permanently delete ${selected.length} comment(s)? This cannot be undone!`;
+
+                if (!confirm(confirmMsg)) return;
+
+                for (let cb of selected) {
+                    const id = cb.getAttribute('data-id');
+                    if (action === 'trash') {
+                        await trashComment(id, true);
+                    } else if (action === 'approve') {
+                        await approveComment(id);
+                    } else if (action === 'spam') {
+                        await spamComment(id, true);
+                    } else if (action === 'delete') {
+                        await deleteComment(id, true);  // permanent delete, skip confirm
+                    }
+                }
+            });
+        }
+
+        // Pagination prev/next
+        document.getElementById('prevPage').addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderComments();
+            }
+        });
+        document.getElementById('nextPage').addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderComments();
+            }
+        });
+
+        // Update counts and initial render
+        updateCounts();
+        renderComments();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<section id="block-86" class="wdgt-home widget section widget_block">
+  <h3 class="widget-title">Watch in Your Own Language</h3>
+
+  <div class="wp-widget-group__inner-blocks">
+    <div
+      id="gs_logo_area_3"
+      data-sort="name"
+      data-shortcode-id="3"
+      class="gs_logo_area gs_logo_area_3 slider1"
+      data-options='{"logo_per_page":"7"}'
+      style="opacity:0; visibility:hidden;"
+    >
+      <div class="gs_logo_area--inner">
+
+        <div
+          class="gs_logo_container gs_carousel_swiper gs_logo_fix_height_and_center"
+          data-carousel-config='{"direction":"horizontal","speed":400,"isAutoplay":true,"autoplayDelay":1800,"loop":true,"pauseOnHover":true,"ticker":false,"navs":false,"navs_pos":"bottom","dots":false,"dynamic_dots":true,"slideSpace":0,"slidesPerGroup":1,"desktopLogos":7,"tabletLogos":5,"mobileLogos":3,"reverseDirection":false}'
+        >
+
+          <% const languages = [
+            { name:"Hindi Dub", slug:"hindi-language", img:"Hindi-Dub", w:300, h:300 },
+            { name:"Tamil Dub", slug:"tamil-language", img:"Tamil-Dub", w:300, h:300 },
+            { name:"Telugu Dub", slug:"telugu", img:"Telugu-Dub", w:300, h:300 },
+            { name:"Malayalam Dub", slug:"malyalam", img:"Malayalam-Dub", w:300, h:300 },
+            { name:"Kannada Dub", slug:"kannada", img:"Kannada-Dub", w:300, h:300 },
+            { name:"Bengali Dub", slug:"bengali", img:"Bengali-Dub", w:300, h:300 },
+            { name:"English Dub", slug:"english", img:"English-Dub", w:300, h:300 },
+            { name:"Japaneses Dub", slug:"japaneses", img:"Japanese-Dub", w:300, h:300 },
+            { name:"Korean Dub", slug:"korean", img:"Korean-Dub", w:291, h:300 },
+            { name:"Chinese Dub", slug:"chinese", img:"Chinese-Dub", w:300, h:300 }
+          ]; %>
+
+          <% languages.forEach(l => { %>
+            <div class="gs_logo_single--wrapper">
+              <div class="gs_logo_single">
+                <a href="/category/language/<%= l.slug %>/" target="_blank" rel="noopener">
+                  <img
+                  decoding="async"
+                  width="<%= l.w %>"
+                  height="<%= l.h %>"
+                  src="/public/img/language/<%= l.img %>-300x300.jpg"
+                  class="tt-placement-top tt-bgcolor-one-%23ff5f6d tt-bgcolor-two-%23ffc371 tt-textcolor-%23fff gs-logo--img wp-post-image"
+                  alt="Toonstream - <%= l.name %>"
+                  title="<%= l.name %>"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+                </a>
+              </div>
+            </div>
+          <% }) %>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section> </div>

@@ -1,0 +1,52 @@
+<% episodes.forEach(ep => { %>
+<li>
+
+  <article class="post dfx fcl episodes fa-play-circle lg">
+
+    <div class="post-thumbnail2">
+
+      <figure>
+
+      <img
+      loading="lazy"
+      src="<%= ep?.image || '/public/img/toonstream-no-image-found.png' %>"
+    >
+
+      </figure>
+
+      
+
+    </div>
+
+    <header class="entry-header">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+
+        <span class="num-epi">
+          <%= ep.season %>x<%= ep.episode %>
+        </span>
+
+        <span class="play fa-play"></span>
+
+      </div>
+
+      <h5 class="entry-title1" >
+        S <%= ep.season %> | E <%= ep.episode %>
+      </h5>
+
+    
+      <span class="view">
+        View
+      </span>
+
+    </header>
+
+    <a
+      href="<%= ep.link %>"
+      class="lnk-blk">
+    </a>
+
+  </article>
+
+</li>
+<% }) %>

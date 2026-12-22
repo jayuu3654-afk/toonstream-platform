@@ -1,0 +1,342 @@
+<style>
+  /* ===== Episodes Section ===== */
+
+/* Header */
+.section.episodes .section-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:18px;
+}
+@media (max-width: 469px) {
+    .post-lst.rcl2>* {
+        -ms-flex: 0 0 calc(100%/2) !important;
+        flex: 0 0 calc(100% / 2) !important;
+        max-width: calc(100% / 2) !important;
+    }
+}
+/* Choose season text */
+.section.episodes .aa-lnk{
+    background:transparent;
+    border:none;
+    color:#fff;
+    font-size:18px;
+    font-weight:700;
+    text-transform:capitalize;
+    padding:0;
+    pointer-events:none;
+}
+
+/* Swiper wrapper */
+.section.episodes .season-swiper-wrapper{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+}
+
+/* Swiper main */
+.section.episodes .season-swiper{
+    flex:1;
+    overflow:hidden;
+}
+
+/* Each slide auto */
+.section.episodes .season-swiper .swiper-slide{
+    width:auto !important;
+}
+
+/* Season buttons */
+.section.episodes .season-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:110px;
+    height:42px;
+    padding:0 18px;
+    border-radius:12px;
+    background:rgba(255,255,255,.08);
+    color:#fff;
+    font-size:14px;
+    font-weight:600;
+    text-decoration:none;
+    transition:.25s ease;
+    border:1px solid rgba(255,255,255,.08);
+    white-space:nowrap;
+}
+
+/* Hover */
+.section.episodes .season-btn:hover{
+    background:rgba(255,255,255,.16);
+}
+
+/* Base Style: Sabhi season buttons ke liye */
+.section.episodes .season-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #a0aec0;
+    background: rgba(15, 10, 25, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08); 
+    border-radius: 8px; 
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    outline: none;
+    min-width: 120px;
+}
+
+
+.section.episodes .season-btn:hover:not(.active) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(0, 200, 255, 0.4);
+}
+
+.section.episodes .season-btn.active {
+    background: rgba(20, 10, 40, 0.75);
+    color: #fff;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background-image: linear-gradient(rgba(20, 10, 40, .85), rgba(20, 10, 40, .85)), linear-gradient(90deg, #00c8ff, #d946ef);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 0 10px rgba(0, 200, 255, 0.45), 0 0 18px rgba(217, 70, 239, 0.35);
+}
+
+.section.episodes .season-btn-next {
+    padding: 10px 16px;
+    min-width: unset;
+    font-size: 18px;
+    color: #a0aec0;
+    background: rgba(15, 10, 25, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.section.episodes .season-btn-next:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Arrow */
+.section.episodes .swiper-arrow{
+    width:42px;
+    height:42px;
+    border:none;
+    border-radius:12px;
+    background:rgba(255,255,255,.08);
+    color:#fff;
+    font-size:20px;
+    cursor:pointer;
+    transition:.25s ease;
+}
+
+.section.episodes .swiper-arrow:hover{
+    background:#fff;
+    color:#311e54;
+}
+
+/* Episode list */
+.section.episodes #episode_by_temp{
+    margin:0;
+    padding:0;
+    list-style:none;
+}
+
+/* Loading */
+.section.episodes .loading{
+    padding:30px;
+    text-align:center;
+    color:#fff;
+    font-size:15px;
+    opacity:.85;
+}
+
+/* Scrollbar hide */
+.section.episodes .swiper-wrapper{
+    align-items:center;
+}
+
+/* Mobile */
+@media(max-width:768px){
+
+    .section.episodes{
+        border-radius:16px;
+    }
+
+    .section.episodes .aa-lnk{
+        font-size:16px;
+    }
+
+    .section.episodes .season-btn{
+        min-width:95px;
+        height:38px;
+        padding:0 14px;
+        font-size:13px;
+        border-radius:10px;
+    }
+
+    .section.episodes .swiper-arrow{
+        width:38px;
+        height:38px;
+        font-size:18px;
+    }
+}
+  </style>
+<section class="section episodes">
+
+  <header class="section-header">
+    <button class="btn lnk npd aa-lnk"><span>choose season</span></button>
+    <div class="season-swiper-wrapper">
+
+      <div class="swiper season-swiper">
+        <div class="swiper-wrapper">
+
+          <% seasons.forEach(s => { %>
+            <div class="swiper-slide">
+              <a href="javascript:void(0)"
+                 class="season-btn <%= s.season === currentSeason ? 'active' : '' %>"
+                 data-season="<%= s.season %>"
+                 data-url="/series/<%= slug %>/season/<%= s.season %>">
+                Season <%= s.season %>
+              </a>
+            </div>
+          <% }) %>
+
+        </div>
+      </div>
+
+      <!-- arrows -->
+      <button class="swiper-arrow next">»</button>
+
+      <span class="n_s" style="display:none;"><%= currentSeason %></span>
+
+    </div>
+  </header>
+
+  <ul id="episode_by_temp"
+      class="post-lst rw sm rcl2 rcl3a rcl4b rcl3c rcl4d rcl8e eqcl">
+    <%- include("./episodes-only.ejs", { episodes }) %>
+  </ul>
+
+</section>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const seasonLabel = document.querySelector(".n_s");
+  const list = document.getElementById("episode_by_temp");
+
+  const swiper = new Swiper(".season-swiper", {
+    slidesPerView: "auto",
+    spaceBetween: 10,
+    freeMode: true,
+    mousewheel: true,
+  });
+
+  const nextBtn = document.querySelector(".swiper-arrow.next");
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      swiper.slideNext();
+    });
+  }
+
+  async function loadSeason(btn) {
+
+    const season = btn.dataset.season;
+    const url = btn.dataset.url;
+
+    localStorage.setItem("selectedSeason", season);
+    localStorage.setItem("selectedSeasonUrl", url);
+
+    localStorage.setItem(
+      "selectedSeasonIndex",
+      [...document.querySelectorAll(".season-btn")].indexOf(btn)
+    );
+
+    document.querySelectorAll(".season-btn").forEach(b => {
+      b.classList.remove("active");
+    });
+
+    btn.classList.add("active");
+
+    if (seasonLabel) {
+      seasonLabel.textContent = season;
+    }
+
+    if (!list) return;
+
+    list.innerHTML = `
+      <li class="loading tac">
+        <i class="fas fa-spinner fa-pulse"></i>
+      </li>
+    `;
+
+    try {
+
+      const html = await fetch(url, {
+        headers: {
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      }).then(r => r.text());
+
+      list.innerHTML = html;
+
+    } catch (err) {
+
+      list.innerHTML = `
+        <li class="loading tac">
+          Failed to load episodes
+        </li>
+      `;
+
+    }
+  }
+
+  document.querySelectorAll(".season-btn").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+      loadSeason(btn);
+    });
+
+  });
+
+  /* Restore selected season after refresh */
+
+  const savedSeason = localStorage.getItem("selectedSeason");
+  const savedIndex = localStorage.getItem("selectedSeasonIndex");
+
+  if (savedSeason) {
+
+    const savedBtn = document.querySelector(
+      `.season-btn[data-season="${savedSeason}"]`
+    );
+
+    if (savedBtn) {
+
+      loadSeason(savedBtn);
+
+      setTimeout(() => {
+        if (savedIndex !== null) {
+          swiper.slideTo(Number(savedIndex), 0);
+        }
+      }, 100);
+
+    }
+
+  }
+
+});
+</script>

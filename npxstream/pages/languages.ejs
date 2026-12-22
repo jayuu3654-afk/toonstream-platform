@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("./components/common") %>
+    <style>
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) { .sidebar-collapsed { transform: translateX(0); } }
+        .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .row-actions { opacity: 0; transition: opacity 0.15s; }
+        tr:hover .row-actions { opacity: 1; }
+        .mobile-card:hover .row-actions { opacity: 1; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.7); backdrop-filter: blur(3px); }
+    </style>
+
+
+        <main class="p-4 md:p-6">
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-semibold text-white">Languages</h1>
+                <p class="text-sm text-gray-400 mt-1">Manage content Languages</p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- ADD / EDIT FORM -->
+                <div class="w-full lg:w-96 shrink-0">
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 sticky top-20">
+                        <h2 id="formTitle" class="text-white font-semibold text-lg mb-4">Add New Language</h2>
+                        <form id="LanguageForm" class="space-y-4">
+                            <input type="hidden" id="editId">
+                            <div><label class="block text-sm font-medium text-gray-300 mb-1">Name *</label><input type="text" id="catName" placeholder="e.g., Hindi" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                            <div><label class="block text-sm font-medium text-gray-300 mb-1">Slug</label><input type="text" id="catSlug" placeholder="Hindi" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"><p class="text-xs text-gray-500 mt-1">Auto-generated if empty</p></div>
+                            <div><label class="block text-sm font-medium text-gray-300 mb-1">Parent Language</label><select id="parentLanguage" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></select></div>
+                            <div><label class="block text-sm font-medium text-gray-300 mb-1">Description</label><textarea rows="3" id="catDesc" placeholder="Brief description..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></textarea></div>
+                            <div class="flex gap-2">
+                                <button type="submit" id="submitBtn" class="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500">Add Language</button>
+                                <button type="button" id="cancelEditBtn" class="px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-gray-300 hover:bg-gray-700 hidden">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Languages TABLE -->
+                <div class="flex-1">
+                    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+                        <div class="p-4 border-b border-gray-800 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+                                    <option value="">Bulk actions</option>
+                                    <option value="delete">Delete</option>
+                                </select>
+                                <button id="applyBulk" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700">Apply</button>
+                            </div>
+                            <div class="relative w-full sm:w-64">
+                                <input type="text" id="searchLanguages" placeholder="Search Languages..." class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-white">
+                                <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Table -->
+                        <div class="overflow-x-auto hidden md:block">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-900 border-b border-gray-800 text-gray-400">
+                                    <tr><th class="p-4 w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600 bg-gray-800"></th><th class="p-4 text-left">Name</th><th class="p-4 text-left">Description</th><th class="p-4 text-left">Slug</th><th class="p-4 text-left">Count</th><th class="p-4 w-20"></th></tr>
+                                </thead>
+                                <tbody id="LanguagesTableBody" class="divide-y divide-gray-800"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Mobile Cards -->
+                        <div id="mobileLanguagesList" class="block md:hidden p-3 space-y-3"></div>
+
+                        <!-- Empty State -->
+                        <div id="emptyState" class="hidden py-12 text-center">
+                            <svg class="w-12 h-12 mx-auto text-gray-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l5 5a2 2 0 01.586 1.414V19a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
+                            <p class="text-gray-400">No Languages found</p>
+                        </div>
+
+                        <!-- Pagination -->
+                        <div class="p-4 border-t border-gray-800 flex items-center justify-between">
+                            <div class="text-sm text-gray-400">Showing <span id="showingStart">0</span>–<span id="showingEnd">0</span> of <span id="totalItems">0</span></div>
+                            <div class="flex gap-2">
+                                <button id="prevPage" class="px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700 disabled:opacity-40">Previous</button>
+                                <button id="nextPage" class="px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700 disabled:opacity-40">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+    (function() {
+        // ---------- CONFIG ----------
+        const API_BASE = '/languagess';
+
+        // ---------- GLOBAL STATE ----------
+        let Languages = [];
+        let parentOptions = [];
+        let currentPage = 1;
+        const limit = 10;
+        let total = 0;
+        let searchTerm = '';
+        let selectedIds = new Set();
+        let editingId = null;
+
+        // DOM Elements
+        const tableBody = document.getElementById('LanguagesTableBody');
+        const mobileList = document.getElementById('mobileLanguagesList');
+        const emptyState = document.getElementById('emptyState');
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const applyBulkBtn = document.getElementById('applyBulk');
+        const bulkActionSelect = document.getElementById('bulkActionSelect');
+        const searchInput = document.getElementById('searchLanguages');
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const showingStart = document.getElementById('showingStart');
+        const showingEnd = document.getElementById('showingEnd');
+        const totalItems = document.getElementById('totalItems');
+        const form = document.getElementById('LanguageForm');
+        const catName = document.getElementById('catName');
+        const catSlug = document.getElementById('catSlug');
+        const parentSelect = document.getElementById('parentLanguage');
+        const catDesc = document.getElementById('catDesc');
+        const editIdInput = document.getElementById('editId');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const formTitle = document.getElementById('formTitle');
+
+        // ---------- UTILS ----------
+        function slugify(text) { return text.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-'); }
+        function escapeHtml(str) { return String(str||'').replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+        // ---------- API CALLS ----------
+        async function fetchLanguages() {
+            try {
+                const url = `${API_BASE}?page=${currentPage}&limit=${limit}&search=${encodeURIComponent(searchTerm)}`;
+                const res = await fetch(url);
+                const json = await res.json();
+                if (json.success) {
+                    Languages = json.data;
+                    total = json.pagination.total;
+                    parentOptions = json.data; // for dropdown
+                    renderLanguages();
+                    populateParentDropdown();
+                } else {
+                    console.error(json.error);
+                    showEmpty();
+                }
+            } catch (err) {
+                console.error(err);
+                showEmpty();
+            }
+        }
+
+        async function createLanguage(data) {
+            const res = await fetch(API_BASE, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function updateLanguage(id, data) {
+            const res = await fetch(`${API_BASE}/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function deleteLanguage(id) {
+            const res = await fetch(`${API_BASE}/${id}`, { method:'DELETE' });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        async function bulkDelete(ids) {
+            const res = await fetch(`${API_BASE}/bulk/delete`, { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids}) });
+            const json = await res.json();
+            if (!json.success) alert('Error: ' + json.error);
+            return json.success;
+        }
+
+        // ---------- RENDER ----------
+        function populateParentDropdown() {
+            let html = '<option value="">— None —</option>';
+            Languages.forEach(cat => { if (cat._id !== editingId) html += `<option value="${cat._id}">${escapeHtml(cat.name)}</option>`; });
+            parentSelect.innerHTML = html;
+        }
+
+        function renderLanguages() {
+            if (Languages.length === 0) {
+                tableBody.innerHTML = ''; mobileList.innerHTML = ''; emptyState.classList.remove('hidden');
+                showingStart.textContent = 0; showingEnd.textContent = 0; totalItems.textContent = total;
+                prevPageBtn.disabled = true; nextPageBtn.disabled = true;
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const totalPages = Math.ceil(total / limit);
+            prevPageBtn.disabled = currentPage <= 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+
+            const startIndex = (currentPage-1)*limit + 1;
+            const endIndex = Math.min(currentPage*limit, total);
+            showingStart.textContent = startIndex;
+            showingEnd.textContent = endIndex;
+            totalItems.textContent = total;
+
+            let desktopRows = '', mobileCards = '';
+            Languages.forEach(cat => {
+                const checked = selectedIds.has(cat._id) ? 'checked' : '';
+                desktopRows += `<tr class="border-b border-gray-800 hover:bg-gray-800/30" data-id="${cat._id}">
+                    <td class="p-4"><input type="checkbox" class="Language-checkbox rounded border-gray-600 bg-gray-800" data-id="${cat._id}" ${checked}></td>
+                    <td class="p-4"><span class="font-medium text-white">${escapeHtml(cat.name)}</span><div class="row-actions flex gap-3 text-xs mt-1"><button class="edit-btn text-indigo-400 hover:underline" data-id="${cat._id}">Edit</button><button class="delete-btn text-rose-400 hover:underline" data-id="${cat._id}">Delete</button></div></td>
+                    <td class="p-4 text-gray-300 text-sm line-clamp-2">${escapeHtml(cat.description || '—')}</td>
+                    <td class="p-4 text-gray-400 text-sm">${escapeHtml(cat.slug)}</td>
+                    <td class="p-4 text-gray-300">${cat.count || 0}</td>
+                    <td class="p-4"><button class="delete-btn text-rose-400 hover:text-rose-300" data-id="${cat._id}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td>
+                </tr>`;
+                mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3" data-id="${cat._id}">
+                    <div class="flex items-start gap-2"><input type="checkbox" class="Language-checkbox mt-1" data-id="${cat._id}" ${checked}><div class="flex-1"><div class="flex justify-between"><span class="font-medium">${escapeHtml(cat.name)}</span><span class="text-xs text-gray-500">${cat.count || 0}</span></div><div class="text-xs text-gray-400">${cat.slug}</div><div class="text-sm text-gray-300 mt-1 line-clamp-2">${escapeHtml(cat.description || '')}</div><div class="row-actions flex gap-3 text-xs mt-2"><button class="edit-btn text-indigo-400" data-id="${cat._id}">Edit</button><button class="delete-btn text-rose-400" data-id="${cat._id}">Delete</button></div></div></div>
+                </div>`;
+            });
+            tableBody.innerHTML = desktopRows;
+            mobileList.innerHTML = mobileCards;
+            attachRowEvents();
+        }
+
+        function attachRowEvents() {
+            document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', e => startEdit(btn.dataset.id)));
+            document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', e => { if(confirm('Delete Language?')) handleDelete(btn.dataset.id); }));
+            document.querySelectorAll('.Language-checkbox').forEach(cb => cb.addEventListener('change', e => {
+                const id = cb.dataset.id; cb.checked ? selectedIds.add(id) : selectedIds.delete(id);
+                updateSelectAll();
+            }));
+        }
+
+        function updateSelectAll() {
+            const all = document.querySelectorAll('.Language-checkbox');
+            const checked = document.querySelectorAll('.Language-checkbox:checked');
+            selectAllCheckbox.checked = all.length>0 && checked.length === all.length;
+            selectAllCheckbox.indeterminate = checked.length>0 && checked.length < all.length;
+        }
+
+        function showEmpty() { tableBody.innerHTML=''; mobileList.innerHTML=''; emptyState.classList.remove('hidden'); }
+
+        // ---------- FORM HANDLING ----------
+        async function handleSubmit(e) {
+            e.preventDefault();
+            const name = catName.value.trim();
+            if (!name) return alert('Name required');
+            const data = {
+                name,
+                slug: catSlug.value.trim() || undefined,
+                description: catDesc.value.trim(),
+                parent: parentSelect.value || null
+            };
+            let success;
+            if (editingId) success = await updateLanguage(editingId, data);
+            else success = await createLanguage(data);
+            if (success) { resetForm(); fetchLanguages(); }
+        }
+
+        function resetForm() {
+            catName.value = ''; catSlug.value = ''; catDesc.value = ''; parentSelect.value = '';
+            editIdInput.value = ''; editingId = null; submitBtn.textContent = 'Add Language';
+            formTitle.textContent = 'Add New Language'; cancelEditBtn.classList.add('hidden');
+        }
+
+        function startEdit(id) {
+            const cat = Languages.find(c => c._id === id);
+            if (!cat) return;
+            editingId = id;
+            editIdInput.value = id;
+            catName.value = cat.name;
+            catSlug.value = cat.slug;
+            catDesc.value = cat.description || '';
+            parentSelect.value = cat.parent || '';
+            submitBtn.textContent = 'Update Language';
+            formTitle.textContent = 'Edit Language';
+            cancelEditBtn.classList.remove('hidden');
+            populateParentDropdown();
+        }
+
+        async function handleDelete(id) { if (await deleteLanguage(id)) { selectedIds.delete(id); fetchLanguages(); } }
+
+        // ---------- BULK ----------
+        async function applyBulk() {
+            const action = bulkActionSelect.value;
+            if (action !== 'delete') return;
+            const ids = Array.from(selectedIds);
+            if (ids.length===0) return alert('No Languages selected');
+            if (!confirm(`Delete ${ids.length} Languages?`)) return;
+            if (await bulkDelete(ids)) { selectedIds.clear(); fetchLanguages(); }
+        }
+
+        // ---------- EVENT LISTENERS ----------
+        form.addEventListener('submit', handleSubmit);
+        cancelEditBtn.addEventListener('click', resetForm);
+        catName.addEventListener('input', () => { if (!catSlug.value || catSlug.value === slugify(catName.dataset.prev||'')) catSlug.value = slugify(catName.value); catName.dataset.prev = catName.value; });
+        searchInput.addEventListener('input', e => { searchTerm = e.target.value; currentPage = 1; fetchLanguages(); });
+        prevPageBtn.addEventListener('click', () => { if (currentPage>1) { currentPage--; fetchLanguages(); } });
+        nextPageBtn.addEventListener('click', () => { if (currentPage < Math.ceil(total/limit)) { currentPage++; fetchLanguages(); } });
+        selectAllCheckbox.addEventListener('change', e => {
+            document.querySelectorAll('.Language-checkbox').forEach(cb => { cb.checked = e.target.checked; const id=cb.dataset.id; e.target.checked ? selectedIds.add(id) : selectedIds.delete(id); });
+        });
+        applyBulkBtn.addEventListener('click', applyBulk);
+
+        // ---------- HEADER & SIDEBAR ----------
+        function updateDateTime() {
+            const now = new Date(); const h = now.getHours();
+            document.getElementById('greeting').textContent = h<12?'Good Morning':h<18?'Good Afternoon':'Good Evening';
+            document.getElementById('currentDateTime').textContent = now.toLocaleString('en-US', {weekday:'short', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+        }
+        updateDateTime(); setInterval(updateDateTime, 1000);
+        const sidebar = document.getElementById('sidebar'), overlay = document.getElementById('sidebarOverlay');
+        document.getElementById('menuToggle').onclick = () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); };
+        document.getElementById('closeSidebarMobile').onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+        overlay.onclick = () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); };
+        window.onresize = () => { if(window.innerWidth>=768){ sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); } };
+
+        // ---------- INIT ----------
+        fetchLanguages();
+    })();
+</script>
+</body>
+</html>

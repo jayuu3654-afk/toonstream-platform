@@ -1,0 +1,54 @@
+<section class="section episodes">
+  <header class="section-header">
+    <div class="rw alg-cr jst-sb">
+      <h3 class="section-title">
+        <%= recommendedTitle %>
+      </h3>
+    </div>
+  </header>
+
+  <div class="owl-carousel owl-theme">
+
+    <% if (items && items.length) { %>
+      <% items.forEach(item => { %>
+
+        <article class="post dfx fcl movies">
+
+          <header class="entry-header">
+            <h2 class="entry-title"><%= item.meta?.title %></h2>
+            <div class="entry-meta">
+              <% if (item.meta?.rating) { %>
+                <span class="vote"><span>TMDB</span> <%= item.meta.rating %></span>
+              <% } %>
+            </div>
+          </header>
+
+          <div class="post-thumbnail or-1">
+            <figure>
+              <img
+                loading="lazy"
+                src="<%= item.images?.poster %>"
+                alt="Image <%= item.meta?.title %>">
+            </figure>
+
+            <span class="post-ql"></span>
+
+            <span class="watch btn sm">
+              View Series
+            </span>
+
+            <span class="play fa-play"></span>
+          </div>
+
+          <a href="<%= item.url %>"
+             class="lnk-blk"></a>
+
+        </article>
+
+      <% }) %>
+    <% } else { %>
+      <p>No recommendations available</p>
+    <% } %>
+
+  </div>
+</section>

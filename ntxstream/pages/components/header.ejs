@@ -1,0 +1,135 @@
+
+<header class="hd dfx alg-cr pfx headroom--top">
+
+  <!-- LOGO -->
+  <figure class="logo fg1 cl0c">
+    <a href="/home" class="custom-logo-link" rel="home">
+      <img width="1280" height="199"
+        src="/public/img/sitename/TOONSTREAM.png"
+        class="custom-logo"
+        alt="Toonstream"
+        decoding="async"
+        srcset="
+          /public/img/sitename/TOONSTREAM.png 1280w,
+          /public/img/sitename/TOONSTREAM-300x47.png 300w,
+          /public/img/sitename/TOONSTREAM-1024x159.png 1024w,
+          /public/img/sitename/TOONSTREAM-768x119.png 768w"
+        sizes="(max-width: 1280px) 100vw, 1280px">
+    </a>
+  </figure>
+
+  <nav id="menu" class="hdd dfxc fg1 jst-sb alg-cr">
+
+    <!-- SEARCH -->
+    <ul class="rw dv">
+      <li class="cl1 cl0c or-1c shw">
+        <form id="search" class="search full" onsubmit="return fixSearchUrl(this)">
+          <input id="tr_live_search_h" type="text" name="s" placeholder="Search" autocomplete="off">
+          <button type="submit" class="btn npd lnk">
+            <i id="sl_home_h" class="fa-search"></i>
+          </button>
+          <ul id="res-sj_h" class="sub-menu" style="display:none;"></ul>
+        </form>
+      </li>
+    </ul>
+
+    <!-- MAIN MENU -->
+    <ul class="menu dfxc dv or-1">
+
+      <% const mainLinks = [
+        { id: 3575, url: "/category/anime/", text: "Anime" },
+        { id: 3574, url: "/category/cartoon/", text: "Animation & Cartoon" },
+        { id: 3576, url: "/category/movies/", text: "Movies" }
+      ]; %>
+
+      <% mainLinks.forEach(i => { %>
+        <li id="menu-item-<%= i.id %>"
+            class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-<%= i.id %>">
+          <a href="<%= i.url %>"><%= i.text %></a>
+        </li>
+      <% }) %>
+
+      <!-- NETWORKS -->
+      <% const networks = [
+        ["Crunchyroll","/category/crunchyroll/"],
+        ["ETV Bal Bharti","/category/etv-bal-bharti/"],
+        ["Hungama","/category/hungama/"],
+        ["NetFlix","/category/netflix/"],
+        ["Nickelodean","/category/nickelodean/"],
+        ["Cartoon Network","/category/cartoon-network/"],
+        ["Kinds Zone Pluse","/category/kinds-zone-pluse/"],
+        ["Disney","/category/disney/"],
+        ["Sony Yay","/category/sony-yay/"]
+      ]; %>
+
+      <li id="menu-item-3577"
+          class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-has-children menu-item-3577">
+        <a href="/category/networks/">Networks</a>
+        <ul class="sub-menu">
+          <% networks.forEach(n => { %>
+            <li class="menu-item menu-item-type-taxonomy menu-item-object-category">
+              <a href="<%= n[1] %>"><%= n[0] %></a>
+            </li>
+          <% }) %>
+        </ul>
+      </li>
+
+      <!-- GENRE -->
+      <% const genres = [
+        ["Action","action"],["Adventure","adventure"],["Animation","animation"],
+        ["Comedy","comedy"],["Crime","crime"],["Drama","drama"],
+        ["Family","family"],["Fantasy","fantasy"],["Horror","horror"],
+        ["Kids","kids"],["Martial ART","martial-art"],["Mystery","mystery"],
+        ["Romance","romance"],["Sci-fi","sci-fi"],["Sci-Fi & Fantasy","sci-fi-fantasy"],
+        ["Superhero","superhero"],["Thriller","thriller"],["War","war"]
+      ]; %>
+
+      <li id="menu-item-3587"
+          class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-has-children menu-item-3587">
+        <a href="/category/gener/">Genre</a>
+        <ul class="sub-menu">
+          <% genres.forEach(g => { %>
+            <li class="menu-item menu-item-type-taxonomy menu-item-object-category">
+              <a href="/category/<%= g[1] %>/"><%= g[0] %></a>
+            </li>
+          <% }) %>
+        </ul>
+      </li>
+
+      <!-- LANGUAGE -->
+      <% const languages = [
+        ["Hindi","hindi-language"],["Tamil","tamil-language"],["Telugu","telugu"],
+        ["Fan Hindi","fan-hindi"],["Malyalam","malyalam"],["Kannada","kannada"],
+        ["Bengali","bengali"],["Marathi","marathi"],["English","english"],
+        ["Japaneses","japaneses"],["Korean","korean"],["Chinese","chinese"]
+      ]; %>
+
+      <li id="menu-item-4819"
+          class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-has-children menu-item-4819">
+        <a href="/category/language/">Language</a>
+        <ul class="sub-menu">
+          <% languages.forEach(l => { %>
+            <li class="menu-item menu-item-type-taxonomy menu-item-object-category">
+              <a href="/category/language/<%= l[1] %>/"><%= l[0] %></a>
+            </li>
+          <% }) %>
+        </ul>
+      </li>
+
+    </ul>
+  </nav>
+
+  <button type="button" class="btn menu-btn npd lnk aa-tgl hddc" data-tgl="aa-wp">
+    <i class="fa-bars"></i>
+  </button>
+</cent>
+</header>
+
+<script>
+function fixSearchUrl(form) {
+  const query = form.querySelector('input[name="s"]').value.trim();
+  if (!query) return false;
+  window.location.href = '/s?q=' + encodeURIComponent(query);
+  return false;
+}
+</script>

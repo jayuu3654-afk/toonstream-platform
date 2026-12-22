@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%- include("./components/common") %>
+
+<main class="p-5 md:p-8 flex-1 overflow-y-auto scrollbar-thin">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <a href="/movie/<%= item?._id %>" class="group flex items-center gap-2 px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-xl text-sm text-gray-300 hover:bg-gray-700 transition-all">
+                <svg class="w-4 h-4 group-hover:-translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Back to Editor
+            </a>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Link Manager</h1>
+                <p class="text-sm text-gray-400 mt-1 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                    <%= item?.meta?.title || 'Untitled' %> 
+                    <% if (type === 'episode') { %>— Episode <%= episodeNum %><% } %>
+                </p>
+            </div>
+        </div>
+        <button id="saveAllLinksBtn" class="btn-primary px-6 py-2.5 text-white rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            Save All Links
+        </button>
+    </div>
+
+    <input type="hidden" id="contentId" value="<%= item?._id || '' %>">
+    <input type="hidden" id="contentType" value="<%= type || 'series' %>">
+    <% if (type === 'episode') { %>
+        <input type="hidden" id="seasonNum" value="<%= season %>">
+        <input type="hidden" id="episodeNum" value="<%= episode %>">
+    <% } %>
+
+    <!-- Stats / Info Card -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+        <div class="stat-card p-5 flex items-center gap-4">
+            <div class="p-3 bg-indigo-500/10 rounded-xl border border-indigo-500/20">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            </div>
+            <div>
+                <span class="text-gray-400 text-sm">Total Links</span>
+                <div class="text-3xl font-bold text-white" id="totalLinksCount">0</div>
+            </div>
+        </div>
+        <div class="stat-card p-5 flex items-center gap-4">
+            <div class="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+                <span class="text-gray-400 text-sm">Last Updated</span>
+                <div class="text-lg font-semibold text-white"><%= item?.updated_at ? new Date(item.updated_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '—' %></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Links Table -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-white font-semibold">Stream / Download Links</h3>
+            <button type="button" id="addLinkRowBtn" class="text-xs bg-indigo-600/20 text-indigo-400 px-3 py-1.5 rounded-lg hover:bg-indigo-600/30 transition flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Add Link
+            </button>
+        </div>
+        <div class="links-table-container overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="text-left text-xs text-gray-400 border-b border-gray-700">
+                        <th class="pb-2 w-8"></th> <!-- drag handle -->
+                        <th class="pb-2 w-1/5">Language</th>
+                        <th class="pb-2 w-1/6">Quality</th>
+                        <th class="pb-2 w-1/6">Type</th>
+                        <th class="pb-2">Link URL</th>
+                        <th class="pb-2 w-10"></th>
+                    </tr>
+                </thead>
+                <tbody id="linksTbody" class="divide-y divide-gray-800">
+                    <!-- Dynamically populated -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+<!-- SortableJS for drag-and-drop reordering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+<script>
+(async function() {
+    const contentId = document.getElementById('contentId')?.value;
+    const contentType = document.getElementById('contentType')?.value; // 'series' or 'movie'
+    const seasonNum = document.getElementById('seasonNum')?.value;
+    const episodeNum = document.getElementById('episodeNum')?.value;
+    const isEpisode = contentType === 'episode' || (seasonNum && episodeNum);
+    
+    let currentLinks = [];
+
+    let LANGUAGES = [];
+    async function loadLanguages() {
+        try {
+            const res = await fetch('/languagess?limit=500');
+            const json = await res.json();
+            if (json.success) {
+                LANGUAGES = (json.data || []).map(x => x.name);
+                LANGUAGES = ['Multi', ...LANGUAGES.filter(x => x !== 'Multi')];
+            }
+        } catch (err) {
+            console.error('Language load failed', err);
+            LANGUAGES = ['Multi'];
+        }
+    }
+
+    function languageOptions(selected = 'Multi') {
+        return LANGUAGES.map(l => `<option value="${l}" ${l === selected ? 'selected' : ''}>${l}</option>`).join('');
+    }
+    function qualityOptions(selected = '1080p') {
+        const quals = ['4K', '1080p', '720p', '480p', '360p'];
+        return quals.map(q => `<option value="${q}" ${q === selected ? 'selected' : ''}>${q}</option>`).join('');
+    }
+    function typeOptions(selected = 'stream') {
+        const types = ['stream', 'download', 'embed', 'autodetect'];
+        return types.map(t => `<option value="${t}" ${t === selected ? 'selected' : ''}>${t.charAt(0).toUpperCase() + t.slice(1)}</option>`).join('');
+    }
+
+    // Fetch existing data
+    async function fetchLinks() {
+        try {
+            if (isEpisode) {
+                const res = await fetch(`/editor/${contentId}`);
+                const series = await res.json();
+                const season = series.seasons?.find(s => Number(s.season) === Number(seasonNum));
+                const episode = season?.episodes?.find(e => Number(e.episode) === Number(episodeNum));
+                currentLinks = episode?.sources && Array.isArray(episode.sources) ? episode.sources : [];
+            } else if (contentType === 'movie') {
+                const res = await fetch(`/movies/${contentId}`);
+                const movie = await res.json();
+                if (movie.sources && Array.isArray(movie.sources)) {
+                    currentLinks = movie.sources.map(item => {
+                        if (typeof item === "string") {
+                            return { url: item, language: "Multi", quality: "1080p", type: "stream" };
+                        }
+                        return item;
+                    }).filter(x => x?.url);
+                } else {
+                    currentLinks = [];
+                }
+            } else {
+                currentLinks = [];
+            }
+            renderLinksTable();
+            document.getElementById('totalLinksCount').innerText = currentLinks.length;
+        } catch (err) {
+            console.error(err);
+            alert('Failed to load links');
+        }
+    }
+
+    function renderLinksTable() {
+        const tbody = document.getElementById('linksTbody');
+        if (!tbody) return;
+        if (currentLinks.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-gray-500 text-sm py-4 text-center">No links added. Click "Add Link" to begin.</td></tr>`;
+            return;
+        }
+        let html = '';
+        currentLinks.forEach((link, idx) => {
+            html += `
+            <tr class="link-row" data-index="${idx}">
+                <td class="drag-handle py-2 text-center cursor-grab text-gray-500 hover:text-white transition" title="Drag to reorder">
+                    <svg class="w-4 h-4 mx-auto" fill="currentColor" viewBox="0 0 24 24"><path d="M8 6h2v2H8V6zm6 0h2v2h-2V6zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zm-6 5h2v2H8v-2zm6 0h2v2h-2v-2z"/></svg>
+                </td>
+                <td class="py-2">
+                    <select class="link-language w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">
+                        ${languageOptions(link.language)}
+                    </select>
+                </td>
+                <td class="py-2">
+                    <select class="link-quality w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">
+                        ${qualityOptions(link.quality)}
+                    </select>
+                </td>
+                <td class="py-2">
+                    <select class="link-type w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">
+                        ${typeOptions(link.type)}
+                    </select>
+                </td>
+                <td class="py-2">
+                    <input type="text" class="link-url w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm" value="${escapeHtml(link.url)}" placeholder="https://...">
+                </td>
+                <td class="text-center">
+                    <button type="button" class="remove-link-btn text-gray-400 hover:text-red-400 p-1">✕</button>
+                </td>
+            </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+
+        // attach remove events
+        document.querySelectorAll('.remove-link-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const idx = row.dataset.index;
+                if (idx !== undefined) currentLinks.splice(idx, 1);
+                renderLinksTable();
+                document.getElementById('totalLinksCount').innerText = currentLinks.length;
+            });
+        });
+
+        // initialize drag-and-drop sorting
+        makeTableSortable();
+    }
+
+    function makeTableSortable() {
+        const tbody = document.getElementById('linksTbody');
+        if (!tbody || currentLinks.length === 0) return;
+
+        // destroy previous instance if any (to avoid duplicates)
+        if (tbody.sortable) {
+            tbody.sortable.destroy();
+        }
+
+        tbody.sortable = Sortable.create(tbody, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'bg-gray-700/50',
+            onEnd: function() {
+                const rows = tbody.querySelectorAll('.link-row');
+                const newOrder = [];
+                rows.forEach(row => {
+                    const idx = parseInt(row.dataset.index);
+                    newOrder.push(currentLinks[idx]);
+                });
+                currentLinks = newOrder;
+                // update data-index to reflect new positions
+                rows.forEach((row, i) => row.dataset.index = i);
+            }
+        });
+    }
+
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+
+    function collectLinksFromUI() {
+        const rows = document.querySelectorAll('#linksTbody .link-row');
+        const links = [];
+        rows.forEach(row => {
+            const url = row.querySelector('.link-url').value.trim();
+            if (url) {
+                links.push({
+                    url: url,
+                    language: row.querySelector('.link-language').value,
+                    quality: row.querySelector('.link-quality').value,
+                    type: row.querySelector('.link-type').value
+                });
+            }
+        });
+        return links;
+    }
+
+    async function saveAllLinks() {
+        const newLinks = collectLinksFromUI();
+        if (!contentId) return alert('Missing content ID');
+        
+        try {
+            let response;
+            if (isEpisode) {
+                response = await fetch(`/editor/${contentId}/episodes`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        season: parseInt(seasonNum),
+                        episode: parseInt(episodeNum),
+                        sources: newLinks,
+                        overwrite: true
+                    })
+                });
+            } else if (contentType === 'movie') {
+                response = await fetch(`/movies/${contentId}/sources`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sources: newLinks })
+                });
+            } else {
+                alert('Unsupported content type');
+                return;
+            }
+            const result = await response.json();
+            if (result.success) {
+                alert('Links saved successfully!');
+                currentLinks = newLinks;
+                renderLinksTable();
+                document.getElementById('totalLinksCount').innerText = currentLinks.length;
+            } else {
+                throw new Error(result.error || 'Save failed');
+            }
+        } catch (err) {
+            alert('Error saving links: ' + err.message);
+        }
+    }
+
+    function addLinkRow() {
+        const newLink = { url: '', language: 'Hindi-Eng', quality: '1080p', type: 'stream' };
+        currentLinks.push(newLink);
+        renderLinksTable();
+        document.getElementById('totalLinksCount').innerText = currentLinks.length;
+    }
+
+    document.getElementById('addLinkRowBtn')?.addEventListener('click', addLinkRow);
+    document.getElementById('saveAllLinksBtn')?.addEventListener('click', saveAllLinks);
+    await loadLanguages();
+    fetchLinks();
+
+    // Sidebar & header (same as original)
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const menuToggle = document.getElementById('menuToggle');
+    const closeBtn = document.getElementById('closeSidebarMobile');
+    function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+    function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+    if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    if (overlay) overlay.addEventListener('click', closeSidebar);
+    window.addEventListener('resize', function() {
+        if (window.innerWidth >= 768) { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); }
+    });
+    if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+    function updateHeaderDateTime() {
+        const now = new Date();
+        const hours = now.getHours();
+        const greetingEl = document.getElementById('greeting');
+        if (greetingEl) greetingEl.textContent = hours < 12 ? 'Good Morning' : hours < 18 ? 'Good Afternoon' : 'Good Evening';
+        const dateTimeEl = document.getElementById('currentDateTime');
+        if (dateTimeEl) dateTimeEl.textContent = now.toLocaleString();
+    }
+    updateHeaderDateTime();
+    setInterval(updateHeaderDateTime, 1000);
+})();
+</script>
+</body>
+</html>

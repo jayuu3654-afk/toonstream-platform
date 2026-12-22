@@ -1,0 +1,15 @@
+<section id="wdgt_letter-5" class="wdgt-home widget section wdgt_letter">
+  <ul class="az-lst dfx fwp">
+
+    <% const letters = ['0-9', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')]; %>
+
+    <% letters.forEach(l => { %>
+      <li>
+        <a class="btn sm blk" href="/letter/<%= l %>">
+          <%= l === '0-9' ? '#' : l %>
+        </a>
+      </li>
+    <% }) %>
+
+  </ul>
+</section>

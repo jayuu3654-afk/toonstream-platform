@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+    
+    <style>
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) { .sidebar-collapsed { transform: translateX(0); } }
+        .tox-tinymce { border-radius: 0.75rem !important; border-color: #374151 !important; }
+        .tox .tox-edit-area__iframe { background-color: #1f2937 !important; }
+        .tox .tox-toolbar, .tox .tox-toolbar__primary { background-color: #1f2937 !important; border-color: #374151 !important; }
+        .tox .tox-tbtn svg { fill: #9ca3af !important; }
+        .tox .tox-statusbar { background-color: #111827 !important; color: #9ca3af !important; }
+        .toggle-icon { transition: transform 0.2s ease; }
+        .tag-remove, .cat-remove { cursor: pointer; }
+        /* Full width layout */
+        .full-width-container { width: 100%; padding-left: 1.5rem; padding-right: 1.5rem; }
+        @media (min-width: 768px) { .full-width-container { padding-left: 2rem; padding-right: 2rem; } }
+    </style>
+
+
+
+        <main class="flex-1 p-4 md:p-6 full-width-container">
+            <!-- No max-width wrapper – stretches full width -->
+            <div class="mb-6">
+                <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight" id="pageMainTitle">Page Editor</h1>
+                <p class="text-sm text-gray-400 mt-1" id="pageSubtitle">Create or edit your page</p>
+            </div>
+
+            <input type="hidden" id="pageId" value="">
+
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- LEFT COLUMN (main content) - takes all available space -->
+                <div class="flex-1 min-w-0 space-y-6">
+                    <!-- Title + Permalink Card -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                        <input type="text" id="titleInput" placeholder="Page title" class="w-full text-2xl font-bold bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white focus:border-indigo-500">
+                        <div class="flex items-center gap-2 mt-3 text-sm text-gray-400">
+                            <span>Permalink:</span>
+                            <span class="text-indigo-400" id="permalinkDisplay">/</span>
+                            <button id="editPermalinkBtn" class="text-indigo-400 hover:underline text-xs">Edit</button>
+                        </div>
+                        <div id="slugEditContainer" class="hidden mt-2">
+                            <div class="flex gap-2"><input type="text" id="slugInput" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="applySlugBtn" class="px-3 py-1.5 bg-gray-700 rounded-lg text-xs">Apply</button></div>
+                        </div>
+                    </div>
+
+            
+
+                    <!-- TinyMCE Content Editor - FULL WIDTH -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Content</label>
+                        <textarea id="contentEditor" rows="12"></textarea>
+                    </div>
+
+                    <!-- SEO & Additional Information -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                        <h3 class="text-white font-semibold mb-4">🔍 SEO Settings</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div><label class="text-sm text-gray-400 mb-1">SEO Title</label><input type="text" id="seoTitle" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                            <div><label class="text-sm text-gray-400 mb-1">Meta Description</label><textarea id="seoDescription" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></textarea></div>
+                            <div class="md:col-span-2"><label class="text-sm text-gray-400 mb-1">Keywords (comma separated)</label><input type="text" id="seoKeywords" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        </div>
+                    </div>
+                </div>
+
+<!-- RIGHT SIDEBAR (fixed width, stays at 320px) -->
+<div class="w-full lg:w-80 space-y-6">
+
+    <!-- Publish Info Box -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-lg">
+
+        <!-- HEADER -->
+        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800 cursor-pointer toggle-sidebar"
+            data-target="publishInfo">
+
+            <h3 class="text-white font-semibold tracking-wide">
+                Publish
+            </h3>
+
+            <svg class="w-5 h-5 text-gray-400 toggle-icon"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24">
+
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7" />
+
+            </svg>
+
+        </div>
+
+        <!-- BODY -->
+        <div id="publishInfo"
+            class="p-4 space-y-4 text-sm">
+
+            <!-- STATUS -->
+            <div class="flex items-center justify-between gap-3">
+
+                <label class="text-gray-400 whitespace-nowrap">
+                    Status
+                </label>
+
+                <select id="statusSelect"
+                    class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 min-w-[140px]">
+
+                    <option value="draft">
+                        📝 Draft
+                    </option>
+
+                    <option value="publish">
+                        🌍 Published
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- INFO BOX -->
+            <div class="bg-gray-950/60 border border-gray-800 rounded-xl p-3 space-y-3">
+
+                <div class="flex items-center justify-between gap-3">
+
+                    <span class="text-gray-500">
+                        ID
+                    </span>
+
+                    <span id="pageIdDisplay"
+                        class="font-mono text-xs text-gray-300 break-all text-right">
+
+                        —
+
+                    </span>
+
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+
+                    <span class="text-gray-500">
+                        Slug
+                    </span>
+
+                    <span id="slugDisplay"
+                        class="text-xs text-indigo-400 break-all text-right">
+
+                        —
+
+                    </span>
+
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+
+                    <span class="text-gray-500">
+                        Created
+                    </span>
+
+                    <span id="createdDisplay"
+                        class="text-xs text-gray-300 text-right">
+
+                        —
+
+                    </span>
+
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+
+                    <span class="text-gray-500">
+                        Updated
+                    </span>
+
+                    <span id="updatedDisplay"
+                        class="text-xs text-gray-300 text-right">
+
+                        —
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="flex items-center gap-2 pt-1">
+
+                <button id="savePageBtn"
+                    class="flex-1 h-11 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-all duration-200 shadow-md">
+
+                    Save
+
+                </button>
+
+                <button id="deletePageBtn"
+                    class="h-11 px-4 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 rounded-xl text-sm font-medium transition-all duration-200 hidden">
+
+                    Delete
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+                    <!-- Categories -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="categoriesPanel">
+                            <h3 class="text-white font-semibold">🏷️ Categories</h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                        <div id="categoriesPanel" class="p-4">
+                            <div id="categoriesContainer" class="flex flex-wrap gap-2 mb-3"></div>
+                            <div class="flex gap-2"><input type="text" id="categoryInput" placeholder="Add category" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm"><button id="addCategoryBtn" class="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm">+</button></div>
+                        </div>
+                    </div>
+
+                    <!-- Tags -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                        <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="tagsPanel">
+                            <h3 class="text-white font-semibold">🔖 Tags</h3>
+                            <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                        <div id="tagsPanel" class="p-4">
+                            <div id="tagsContainer" class="flex flex-wrap gap-2 mb-3"></div>
+                            <div class="flex gap-2"><input type="text" id="tagInput" placeholder="Add tag" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm"><button id="addTagBtn" class="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm">+</button></div>
+                        </div>
+                    </div>
+
+                    <!-- Template -->
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                        <div class="p-4"><label class="text-sm text-gray-400 block mb-2">Page Template</label><select id="templateSelect" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"><option value="default">Default Template</option><option value="full-width">Full Width</option><option value="landing">Landing Page</option></select></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Permalink Edit Modal -->
+<div id="permalinkModal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden">
+    <div class="bg-gray-900 rounded-xl w-full max-w-md p-6 border border-gray-700">
+        <h3 class="text-white text-lg mb-4">Edit Permalink</h3>
+        <input type="text" id="permalinkSlugInput" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="page-slug">
+        <p class="text-xs text-gray-400 mt-2">https://dashly.tv/page/<span id="slugPreview"></span>/</p>
+        <div class="flex justify-end gap-3 mt-4"><button id="cancelPermalink" class="px-3 py-1.5 bg-gray-700 rounded-lg">Cancel</button><button id="savePermalink" class="px-3 py-1.5 bg-indigo-600 rounded-lg">Save</button></div>
+    </div>
+</div>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+<script>
+    // ========== BACKEND CONFIGURATION ==========
+    const API_BASE = '/pages';
+    let currentPageId = null;
+    let tinymceEditor = null;
+    let categoriesArray = ['General'];
+    let tagsArray = [];
+
+    // Helper API request
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+        const url = `${API_BASE}${endpoint}`;
+        const headers = { 'Content-Type': 'application/json' };
+        const config = { method, headers };
+        if (body) config.body = JSON.stringify(body);
+        const response = await fetch(url, config);
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.error || 'Request failed');
+        return json;
+    }
+
+    // DOM Elements
+    const titleInput = document.getElementById('titleInput');
+    const slugInput = document.getElementById('slugInput');
+    const permalinkDisplay = document.getElementById('permalinkDisplay');
+    const statusSelect = document.getElementById('statusSelect');
+    const seoTitle = document.getElementById('seoTitle');
+    const seoDesc = document.getElementById('seoDescription');
+    const seoKeywords = document.getElementById('seoKeywords');
+    const templateSelect = document.getElementById('templateSelect');
+    const saveBtn = document.getElementById('savePageBtn');
+    const deleteBtn = document.getElementById('deletePageBtn');
+    const pageIdDisplay = document.getElementById('pageIdDisplay');
+    const slugDisplay = document.getElementById('slugDisplay');
+    const createdDisplay = document.getElementById('createdDisplay');
+    const updatedDisplay = document.getElementById('updatedDisplay');
+    const pageMainTitle = document.getElementById('pageMainTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+
+    // Get page ID from URL path (e.g., /edit/pages/123abc)
+    function getPageIdFromPath() {
+        const parts = window.location.pathname.split('/').filter(p => p);
+        // Assuming URL pattern: .../edit/pages/:id
+        const idIndex = parts.indexOf('pages') + 1;
+        return idIndex < parts.length ? parts[idIndex] : null;
+    }
+
+    // Initialize TinyMCE and then load page data
+    function initTinyMCE() {
+
+    tinymce.init({
+
+        selector: '#contentEditor',
+
+        height: 500,
+
+        menubar: true,
+
+        plugins: [
+            'advlist',
+            'autolink',
+            'lists',
+            'link',
+            'image',
+            'charmap',
+            'preview',
+            'anchor',
+            'searchreplace',
+            'visualblocks',
+            'code',
+            'fullscreen',
+            'insertdatetime',
+            'media',
+            'table',
+            'help',
+            'wordcount'
+        ],
+
+        toolbar:
+            'undo redo | blocks | bold italic forecolor | ' +
+            'alignleft aligncenter alignright alignjustify | ' +
+            'bullist numlist outdent indent | ' +
+            'link image media | removeformat | help',
+
+        skin: 'oxide-dark',
+
+        content_css: 'dark',
+
+        branding: false,
+
+        setup: (editor) => {
+
+            tinymceEditor = editor;
+
+            editor.on('init', () => {
+
+                loadPageFromUrl();
+
+            });
+
+        }
+
+    });
+
+}
+    // Get page ID from URL
+    function getPageIdFromPath() {
+
+        const parts = window.location.pathname
+            .split('/')
+            .filter(Boolean);
+
+        // NEW PAGE
+        if (parts.includes('new')) {
+            return null;
+        }
+
+        // EDIT PAGE
+        const idIndex = parts.indexOf('pages') + 1;
+
+        return idIndex < parts.length
+            ? parts[idIndex]
+            : null;
+    }
+    // Render Categories & Tags
+    function renderCategories() {
+        const container = document.getElementById('categoriesContainer');
+        container.innerHTML = categoriesArray.map(c => `<span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1">${escapeHtml(c)} <button data-cat="${c}" class="cat-remove text-rose-300">×</button></span>`).join('');
+        document.querySelectorAll('.cat-remove').forEach(btn => btn.addEventListener('click', () => { categoriesArray = categoriesArray.filter(c => c !== btn.getAttribute('data-cat')); renderCategories(); }));
+    }
+    function renderTags() {
+        const container = document.getElementById('tagsContainer');
+        container.innerHTML = tagsArray.map(t => `<span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1">${escapeHtml(t)} <button data-tag="${t}" class="tag-remove text-rose-300">×</button></span>`).join('');
+        document.querySelectorAll('.tag-remove').forEach(btn => btn.addEventListener('click', () => { tagsArray = tagsArray.filter(t => t !== btn.getAttribute('data-tag')); renderTags(); }));
+    }
+
+    // Load page by ID from URL
+    async function loadPageFromUrl() {
+        const id = getPageIdFromPath();
+
+        // Create mode (no ID)
+        if (!id) {
+            currentPageId = null;
+            pageMainTitle.innerText = 'Create New Page';
+            pageSubtitle.innerText = 'Fill in the details to create a new page';
+            deleteBtn.classList.add('hidden');
+            resetForm();
+            return;
+        }
+
+        try {
+            const result = await apiRequest(`/${id}`, 'GET');
+            if (result.success) {
+                const page = result.data;
+                currentPageId = page._id;
+
+                titleInput.value = page.title || '';
+                slugInput.value = page.slug || '';
+                permalinkDisplay.innerText = `/${page.slug || 'untitled'}`;
+                statusSelect.value = page.status === 'publish' ? 'publish' : 'draft';
+
+                // Set content in TinyMCE (ensure editor exists)
+                if (tinymceEditor) {
+                    tinymceEditor.setContent(page.content || '');
+                } else {
+                    console.warn('TinyMCE not ready yet, content will be set later');
+                    // fallback: wait a bit
+                    setTimeout(() => {
+                        if (tinymceEditor) tinymceEditor.setContent(page.content || '');
+                    }, 500);
+                }
+
+                categoriesArray = page.categories && page.categories.length ? page.categories : ['General'];
+                tagsArray = page.tags || [];
+
+                seoTitle.value = page.seo?.title || '';
+                seoDesc.value = page.seo?.description || '';
+                seoKeywords.value = page.seo?.keywords || '';
+                templateSelect.value = page.template || 'default';
+
+                renderCategories();
+                renderTags();
+
+                pageIdDisplay.innerText = page._id;
+                slugDisplay.innerText = page.slug;
+                createdDisplay.innerText = page.created_at ? new Date(page.created_at).toLocaleString() : '—';
+                updatedDisplay.innerText = page.updated_at ? new Date(page.updated_at).toLocaleString() : '—';
+
+                deleteBtn.classList.remove('hidden');
+                pageMainTitle.innerText = `Edit: ${page.title}`;
+                pageSubtitle.innerText = `Editing page "${page.title}"`;
+            } else {
+                throw new Error('Page not found');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast(`❌ Failed to load page: ${err.message}`, 'error');
+            resetForm();
+        }
+    }
+
+    function resetForm() {
+        titleInput.value = '';
+        slugInput.value = '';
+        permalinkDisplay.innerText = '/';
+        statusSelect.value = 'draft';
+        if (tinymceEditor) tinymceEditor.setContent('');
+        categoriesArray = ['General'];
+        tagsArray = [];
+        seoTitle.value = '';
+        seoDesc.value = '';
+        seoKeywords.value = '';
+        templateSelect.value = 'default';
+        renderCategories();
+        renderTags();
+        pageIdDisplay.innerText = '—';
+        slugDisplay.innerText = '—';
+        createdDisplay.innerText = '—';
+        updatedDisplay.innerText = '—';
+        deleteBtn.classList.add('hidden');
+    }
+
+    // Save (Create or Update)
+    async function savePage() {
+        const title = titleInput.value.trim();
+        if (!title) { showToast('Title is required', 'error'); return; }
+        let slug = slugInput.value.trim();
+        if (!slug) slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const content = tinymceEditor ? tinymceEditor.getContent() : '';
+        const status = statusSelect.value;
+        const payload = {
+            title, slug, content, status,
+            type: 'page',
+            seo: {
+                title: seoTitle.value || title,
+                description: seoDesc.value || '',
+                keywords: seoKeywords.value || ''
+            },
+            categories: categoriesArray,
+            tags: tagsArray,
+            template: templateSelect.value,
+            updated_at: new Date().toISOString()
+        };
+        try {
+            if (currentPageId) {
+                await apiRequest(`/${currentPageId}`, 'PATCH', payload);
+                showToast('✅ Page updated!', 'success');
+                await loadPageFromUrl(); // refresh view
+            } else {
+                const result = await apiRequest('/save', 'POST', payload);
+                if (result.id) {
+                    showToast('✨ Page created! Redirecting...', 'success');
+                    // Redirect to clean URL (without query params)
+                    window.location.href = `/edit/pages/${result.id}`;
+                } else throw new Error('No id returned');
+            }
+        } catch (err) {
+            showToast(`❌ Save failed: ${err.message}`, 'error');
+        }
+    }
+
+    // Delete page
+    async function deletePage() {
+
+        if (!currentPageId) {
+
+            showToast(
+                'No page selected',
+                'error'
+            );
+
+            return;
+        }
+
+        if (
+            !confirm(
+                '⚠️ Permanently delete this page?'
+            )
+        ) return;
+
+        try {
+
+            console.log(
+                "DELETE ID:",
+                currentPageId
+            );
+
+            const response =
+                await fetch(
+                    `/pages/${currentPageId}`,
+                    {
+                        method: 'DELETE',
+                        credentials: 'include'
+                    }
+                );
+
+            const data =
+                await response.json();
+
+            console.log(data);
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error ||
+                    'Delete failed'
+                );
+
+            }
+
+            showToast(
+                '🗑 Page deleted',
+                'success'
+            );
+
+            window.location.href =
+                '/list/pages';
+
+        } catch (err) {
+
+            console.error(err);
+
+            showToast(
+                `Delete error: ${err.message}`,
+                'error'
+            );
+
+        }
+
+    }
+
+    // Permalink modal logic
+    const permalinkModal = document.getElementById('permalinkModal');
+    const editPermalinkBtn = document.getElementById('editPermalinkBtn');
+    const permalinkSlugInput = document.getElementById('permalinkSlugInput');
+    const slugPreviewSpan = document.getElementById('slugPreview');
+    const cancelPermalink = document.getElementById('cancelPermalink');
+    const savePermalinkBtn = document.getElementById('savePermalink');
+    editPermalinkBtn.addEventListener('click', () => {
+        const currentSlug = slugInput.value || 'untitled';
+        permalinkSlugInput.value = currentSlug;
+        slugPreviewSpan.innerText = currentSlug;
+        permalinkModal.classList.remove('hidden');
+    });
+    permalinkSlugInput.addEventListener('input', () => { slugPreviewSpan.innerText = permalinkSlugInput.value.trim() || 'untitled'; });
+    savePermalinkBtn.addEventListener('click', () => {
+        let newSlug = permalinkSlugInput.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+        if (newSlug) slugInput.value = newSlug;
+        permalinkDisplay.innerText = `/${slugInput.value}`;
+        permalinkModal.classList.add('hidden');
+    });
+    cancelPermalink.addEventListener('click', () => permalinkModal.classList.add('hidden'));
+
+    // Auto slug from title
+    titleInput.addEventListener('input', () => {
+        if (!slugInput.value || slugInput.value === autoSlug(titleInput.value)) {
+            const auto = autoSlug(titleInput.value);
+            slugInput.value = auto;
+            permalinkDisplay.innerText = `/${auto}`;
+        }
+    });
+    function autoSlug(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+    // Category & Tag add handlers
+    document.getElementById('addCategoryBtn').addEventListener('click', () => {
+        const inp = document.getElementById('categoryInput');
+        const val = inp.value.trim();
+        if (val && !categoriesArray.includes(val)) { categoriesArray.push(val); renderCategories(); inp.value = ''; }
+    });
+    document.getElementById('addTagBtn').addEventListener('click', () => {
+        const inp = document.getElementById('tagInput');
+        const val = inp.value.trim();
+        if (val && !tagsArray.includes(val)) { tagsArray.push(val); renderTags(); inp.value = ''; }
+    });
+
+    // Sidebar collapsible toggles
+    document.querySelectorAll('.toggle-sidebar').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const target = document.getElementById(this.dataset.target);
+            if (target) {
+                target.classList.toggle('hidden');
+                const icon = this.querySelector('.toggle-icon');
+                if (icon) icon.style.transform = target.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+            }
+        });
+    });
+
+    // Buttons
+    saveBtn.addEventListener('click', savePage);
+    deleteBtn.addEventListener('click', deletePage);
+
+    // Helper functions
+    function showToast(msg, type = 'success') {
+        const bg = type === 'error' ? '#b91c1c' : '#0f7b3a';
+        Toastify({ text: msg, duration: 2700, gravity: 'bottom', style: { background: bg, borderRadius: '12px' } }).showToast();
+    }
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+
+    // Header time and greeting
+    function updateDateTime() {
+        const now = new Date();
+        const hrs = now.getHours();
+        document.getElementById('greeting').innerText = hrs < 12 ? 'Good morning' : (hrs < 18 ? 'Good afternoon' : 'Good evening');
+        document.getElementById('currentDateTime').innerHTML = now.toLocaleString();
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // Mobile sidebar
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    document.getElementById('menuToggle').addEventListener('click', () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); });
+    document.getElementById('closeSidebarMobile').addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+    overlay.addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+    if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+    // Start everything
+    initTinyMCE();
+</script>
+</body>
+</html>

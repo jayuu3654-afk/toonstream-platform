@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("./components/common") %>
+
+<!-- TinyMCE CDN -->
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js">
+</script>
+
+<style>
+    .sidebar-collapsed {
+        transform: translateX(-100%);
+    }
+    @media (min-width: 768px) {
+        .sidebar-collapsed {
+            transform: translateX(0);
+        }
+    }
+
+    div#editorContainer {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #2d3748;
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+    .toggle-switch {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        background: #374151;
+        border-radius: 9999px;
+        cursor: pointer;
+        transition: background 0.2s;
+        flex-shrink: 0;
+    }
+    .toggle-switch.active {
+        background: #4f46e5;
+    }
+    .toggle-switch .knob {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 50%;
+        transition: transform 0.2s;
+    }
+    .toggle-switch.active .knob {
+        transform: translateX(18px);
+    }
+
+    .notice-poster {
+        width: 48px;
+        height: 68px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #111827;
+        flex-shrink: 0;
+    }
+    .notice-poster-placeholder {
+        width: 48px;
+        height: 68px;
+        border-radius: 6px;
+        background: #1f2937;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4b5563;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+        border: 1px dashed #374151;
+    }
+
+    /* TinyMCE Dark Theme Overrides */
+    .tox-tinymce {
+        border-radius: 12px !important;
+        border: 1px solid #374151 !important;
+    }
+    .tox-tinymce .tox-editor-header {
+        background: #1f2937 !important;
+        border-bottom: 1px solid #374151 !important;
+        border-radius: 12px 12px 0 0 !important;
+    }
+    .tox-tinymce .tox-toolbar {
+        background: #1f2937 !important;
+    }
+    .tox-tinymce .tox-toolbar__group {
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-tbtn {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-tbtn:hover {
+        background: #374151 !important;
+        color: #fff !important;
+    }
+    .tox-tinymce .tox-tbtn--enabled {
+        background: #4f46e5 !important;
+        color: #fff !important;
+    }
+    .tox-tinymce .tox-tbtn__icon-wrap svg {
+        fill: #d1d5db !important;
+    }
+    .tox-tinymce .tox-tbtn:hover .tox-tbtn__icon-wrap svg {
+        fill: #fff !important;
+    }
+    .tox-tinymce .tox-tbtn--enabled .tox-tbtn__icon-wrap svg {
+        fill: #fff !important;
+    }
+    .tox-tinymce .tox-statusbar {
+        background: #1a1f2e !important;
+        border-top: 1px solid #374151 !important;
+        color: #9ca3af !important;
+        border-radius: 0 0 12px 12px !important;
+    }
+    .tox-tinymce .tox-statusbar a {
+        color: #9ca3af !important;
+    }
+    .tox-tinymce .tox-statusbar a:hover {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-edit-area {
+        background: #0d1117 !important;
+        border-radius: 0 0 12px 12px !important;
+    }
+    .tox-tinymce .tox-edit-area iframe {
+        background: #0d1117 !important;
+    }
+    .tox-tinymce .tox-menubar {
+        background: #1f2937 !important;
+        border-bottom: 1px solid #374151 !important;
+    }
+    .tox-tinymce .tox-mbtn {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-mbtn:hover {
+        background: #374151 !important;
+    }
+    .tox-tinymce .tox-collection__item {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-collection__item:hover {
+        background: #374151 !important;
+    }
+    .tox-tinymce .tox-collection__item--active {
+        background: #4f46e5 !important;
+    }
+    .tox-tinymce .tox-collection__item-label {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-dialog {
+        background: #1f2937 !important;
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-dialog__header {
+        background: #1f2937 !important;
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-dialog__title {
+        color: #fff !important;
+    }
+    .tox-tinymce .tox-dialog__body {
+        background: #1f2937 !important;
+    }
+    .tox-tinymce .tox-dialog__footer {
+        background: #1f2937 !important;
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-dialog .tox-label {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-dialog .tox-textfield {
+        background: #111827 !important;
+        border-color: #374151 !important;
+        color: #e5e7eb !important;
+    }
+    .tox-tinymce .tox-dialog .tox-button {
+        background: #4f46e5 !important;
+        color: #fff !important;
+    }
+    .tox-tinymce .tox-dialog .tox-button:hover {
+        background: #6366f1 !important;
+    }
+    .tox-tinymce .tox-dialog .tox-button--secondary {
+        background: #374151 !important;
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-dialog .tox-button--secondary:hover {
+        background: #4b5563 !important;
+    }
+    .tox-tinymce .tox-dropdown__menu {
+        background: #1f2937 !important;
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-dropdown__menu .tox-collection {
+        background: #1f2937 !important;
+    }
+    .tox-tinymce .tox-dropdown__menu .tox-collection__item {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-dropdown__menu .tox-collection__item:hover {
+        background: #374151 !important;
+    }
+    .tox-tinymce .tox-menu {
+        background: #1f2937 !important;
+        border-color: #374151 !important;
+    }
+    .tox-tinymce .tox-menu .tox-collection__item {
+        color: #d1d5db !important;
+    }
+    .tox-tinymce .tox-menu .tox-collection__item:hover {
+        background: #374151 !important;
+    }
+
+    .linked-item-card {
+        background: #1f2937;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        border: 1px solid #374151;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .linked-item-card .info {
+        flex: 1;
+    }
+    .linked-item-card .info .title {
+        color: #fff;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    .linked-item-card .info .sub {
+        color: #9ca3af;
+        font-size: 0.875rem;
+    }
+    .linked-item-card .badge {
+        background: #374151;
+        color: #d1d5db;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    .linked-item-card .badge.default {
+        background: #1e3a5f;
+        color: #60a5fa;
+    }
+
+    /* Season / Episode inputs */
+    .se-field {
+        background: #0d1117;
+        border: 1px solid #2d3748;
+        border-radius: 0.5rem;
+        padding: 0.6rem 0.75rem;
+        color: #e5e7eb;
+        font-size: 0.9rem;
+        width: 100%;
+        transition: border-color 0.2s;
+    }
+    .se-field:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    .se-field:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .se-check {
+        accent-color: #4f46e5;
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .se-check:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .se-label {
+        color: #9ca3af;
+        font-size: 0.8rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .se-label.disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .se-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .se-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+    .se-hint {
+        color: #6b7280;
+        font-size: 0.7rem;
+        margin-top: 0.15rem;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 640px) {
+        .se-row {
+            flex-wrap: wrap;
+        }
+        .se-row .se-field {
+            flex: 1 1 100%;
+        }
+    }
+</style>
+
+<main class="p-4 md:p-6">
+    <!-- Header -->
+    <div class="mb-6 flex flex-wrap justify-between items-start gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Edit Notice</h1>
+            <p class="text-gray-400 text-sm mt-1" id="pageSubtitle">Update the content and settings</p>
+        </div>
+        <a href="/notice"
+            class="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm font-medium flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to List
+        </a>
+    </div>
+
+    <!-- Form -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-6">
+        <!-- Hidden ID -->
+        <input type="hidden" id="noticeId" value="">
+
+        <!-- Linked Item (read-only) -->
+        <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5">Linked to</label>
+            <div id="linkedItemContainer" class="linked-item-card">
+                <div id="linkedPosterContainer">
+                    <img id="linkedPoster" src="" alt="Poster" class="notice-poster" style="display:none;">
+                    <div id="linkedPlaceholder" class="notice-poster-placeholder">📢</div>
+                </div>
+                <div class="info">
+                    <div class="title" id="linkedTitle">—</div>
+                    <div class="sub" id="linkedType">—</div>
+                    <div class="sub text-indigo-400 text-xs mt-0.5" id="linkedSeasonEpisode"></div>
+                </div>
+                <span class="badge" id="linkedStatusBadge">Enabled</span>
+            </div>
+        </div>
+
+        <!-- Season / Episode (only for series) -->
+        <div id="seasonEpisodeSection" style="display:none;">
+            <div class="border-t border-gray-800 pt-4">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Season &amp; Episode targeting</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Season -->
+                    <div class="se-group">
+                        <div class="se-row">
+                            <input type="number" id="seasonInput" min="1" placeholder="Season #"
+                            class="se-field" value="">
+                            <label class="se-label">
+                                <input type="checkbox" id="seasonAll" class="se-check">
+                                All
+                            </label>
+                        </div>
+                        <div class="se-hint">Leave blank or check "All" for all seasons</div>
+                    </div>
+                    <!-- Episode -->
+                    <div class="se-group">
+                        <div class="se-row">
+                            <input type="number" id="episodeInput" min="1" placeholder="Episode #"
+                            class="se-field" value="">
+                            <label class="se-label">
+                                <input type="checkbox" id="episodeAll" class="se-check">
+                                All
+                            </label>
+                        </div>
+                        <div class="se-hint">Leave blank or check "All" for all episodes</div>
+                    </div>
+                </div>
+                <div class="text-xs text-gray-500 mt-1.5 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Applies only when the linked item is a series.
+                </div>
+            </div>
+        </div>
+
+        <!-- HTML Editor -->
+        <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1.5">Notice Content</label>
+            <div id="editorContainer">
+                <textarea id="noticeEditor" style="min-height: 350px; width: 100%; background: #0d1117; color: #e5e7eb;"></textarea>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">You can format text, add links, images, and use inline styles.</div>
+        </div>
+
+        <!-- Enabled toggle -->
+        <div class="flex items-center justify-between pt-2 border-t border-gray-800">
+            <div>
+                <span class="text-sm font-medium text-gray-300">Enabled</span>
+                <p class="text-xs text-gray-500">Disabled notices will not be shown</p>
+            </div>
+            <div id="enabledToggle" class="toggle-switch active">
+                <div class="knob"></div>
+            </div>
+            <input type="hidden" id="enabledHidden" value="true">
+        </div>
+
+        <!-- Save / Cancel -->
+        <div class="flex justify-end gap-3 pt-3 border-t border-gray-800">
+            <a href="/notice" class="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm text-gray-300 transition">Cancel</a>
+            <button id="saveNoticeBtn"
+            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-medium text-white flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Update Notice
+        </button>
+    </div>
+</div>
+</main>
+
+<!-- Sidebar overlay (mobile) -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+    // ======================== API CONFIG ========================
+    const API_BASE = '/player-notices';
+    const AUTH_TOKEN = localStorage.getItem('authToken') || '';
+
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+        const url = `${API_BASE}${endpoint}`;
+        const headers = { 'Content-Type': 'application/json' };
+        if (AUTH_TOKEN) headers['Authorization'] = `Bearer ${AUTH_TOKEN}`;
+        const config = { method, headers, credentials: "include" };
+        if (body) config.body = JSON.stringify(body);
+        const response = await fetch(url, config);
+        const json = await response.json();
+        if (!response.ok) {
+            throw new Error(json.error || json.message || 'Request failed');
+        }
+        return json;
+    }
+
+    function showToast(msg, type = 'success') {
+        Toastify({ text: msg, duration: 2700, gravity: 'bottom', style: { background: type === 'error' ? '#b91c1c' :
+                    '#0f7b3a',
+                borderRadius: '12px' } }).showToast();
+    }
+
+    function getTypeLabel(type) {
+        if (type === 'movie') return '🎬 Movie';
+        if (type === 'series') return '📺 Series';
+        if (type === 'default') return '📢 Default';
+        return '—';
+    }
+
+    // Format season/episode for display
+    function formatSeasonEpisode(season, episode, type) {
+        if (type !== 'series') return '';
+        const s = season === 'all' || season === null || season === undefined ? 'All Seasons' :
+            `Season ${season}`;
+        const e = episode === 'all' || episode === null || episode === undefined ? 'All Episodes' :
+            `Episode ${episode}`;
+        if (season === 'all' || season === null || season === undefined) return `${s}`;
+        return `${s} · ${e}`;
+    }
+
+    // ======================== URL PARAMS ========================
+    const pathSegments = window.location.pathname.split('/');
+    const noticeId = pathSegments[pathSegments.length - 1];
+    const isEdit = noticeId.match(/^[0-9a-fA-F]{24}$/);
+
+    if (!isEdit) {
+        window.location.href = '/notice';
+    }
+
+    // ======================== DOM REFS ========================
+    const noticeIdInput = document.getElementById('noticeId');
+    const linkedTitle = document.getElementById('linkedTitle');
+    const linkedType = document.getElementById('linkedType');
+    const linkedPoster = document.getElementById('linkedPoster');
+    const linkedPlaceholder = document.getElementById('linkedPlaceholder');
+    const linkedStatusBadge = document.getElementById('linkedStatusBadge');
+    const linkedSeasonEpisode = document.getElementById('linkedSeasonEpisode');
+    const enabledToggle = document.getElementById('enabledToggle');
+    const enabledHidden = document.getElementById('enabledHidden');
+    const saveBtn = document.getElementById('saveNoticeBtn');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+
+    // Season / Episode refs
+    const seasonSection = document.getElementById('seasonEpisodeSection');
+    const seasonInput = document.getElementById('seasonInput');
+    const episodeInput = document.getElementById('episodeInput');
+    const seasonAll = document.getElementById('seasonAll');
+    const episodeAll = document.getElementById('episodeAll');
+
+    // ======================== TINYMCE EDITOR ========================
+    let editorInstance = null;
+    let isEditorReady = false;
+
+    tinymce.init({
+        selector: '#noticeEditor',
+        height: 400,
+        menubar: true,
+        plugins: [
+            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+            'insertdatetime', 'media', 'table', 'help', 'wordcount'
+        ],
+        toolbar: 'undo redo | blocks | ' +
+            'bold italic backcolor | alignleft aligncenter ' +
+            'alignright alignjustify | bullist numlist outdent indent | ' +
+            'removeformat | link image media | help',
+        content_style: `
+            body { 
+                background: #0d1117; 
+                color: #e5e7eb; 
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                font-size: 16px;
+                line-height: 1.6;
+                padding: 12px;
+            }
+            a { color: #818cf8; }
+            h1, h2, h3, h4, h5, h6 { color: #f3f4f6; }
+            p { margin: 0 0 12px 0; }
+            blockquote { border-left: 4px solid #4f46e5; padding-left: 16px; color: #9ca3af; }
+            code { background: #1f2937; padding: 2px 6px; border-radius: 4px; color: #e5e7eb; }
+            pre { background: #1f2937; padding: 12px; border-radius: 6px; color: #e5e7eb; overflow-x: auto; }
+            table { border-collapse: collapse; width: 100%; }
+            td, th { border: 1px solid #374151; padding: 8px; }
+            th { background: #1f2937; }
+            img { max-width: 100%; height: auto; border-radius: 4px; }
+        `,
+        skin: 'oxide-dark',
+        skin_url: 'https://cdn.jsdelivr.net/npm/tinymce@6/skins/ui/oxide-dark',
+        content_css: 'dark',
+        setup: function(editor) {
+            editorInstance = editor;
+            editor.on('init', function() {
+                isEditorReady = true;
+                if (isEdit) {
+                    loadNotice(noticeId);
+                }
+            });
+        }
+    });
+
+    // ======================== TOGGLE ========================
+    function setToggleState(enabled) {
+        enabledHidden.value = enabled ? 'true' : 'false';
+        if (enabled) enabledToggle.classList.add('active');
+        else enabledToggle.classList.remove('active');
+        linkedStatusBadge.textContent = enabled ? 'Enabled' : 'Disabled';
+        linkedStatusBadge.style.background = enabled ? '#166534' : '#7f1d1d';
+        linkedStatusBadge.style.color = enabled ? '#4ade80' : '#f87171';
+    }
+
+    enabledToggle.addEventListener('click', () => {
+        const current = enabledHidden.value === 'true';
+        setToggleState(!current);
+    });
+
+    // ======================== SEASON / EPISODE LOGIC ========================
+    function getSeasonValue() {
+        if (seasonAll.checked) return 'all';
+        const val = parseInt(seasonInput.value);
+        return isNaN(val) || val < 1 ? null : val;
+    }
+
+    function getEpisodeValue() {
+        if (episodeAll.checked) return 'all';
+        const val = parseInt(episodeInput.value);
+        return isNaN(val) || val < 1 ? null : val;
+    }
+
+    function setSeasonEpisode(season, episode) {
+        // season: number | 'all' | null
+        // episode: number | 'all' | null
+        if (season === 'all' || season === null || season === undefined) {
+            seasonAll.checked = true;
+            seasonInput.value = '';
+            seasonInput.disabled = true;
+        } else {
+            seasonAll.checked = false;
+            seasonInput.value = season;
+            seasonInput.disabled = false;
+        }
+        // Episode: if season is 'all', force episode to 'all'
+        if (seasonAll.checked) {
+            episodeAll.checked = true;
+            episodeInput.value = '';
+            episodeInput.disabled = true;
+            episodeAll.disabled = true;
+        } else {
+            episodeAll.disabled = false;
+            if (episode === 'all' || episode === null || episode === undefined) {
+                episodeAll.checked = true;
+                episodeInput.value = '';
+                episodeInput.disabled = true;
+            } else {
+                episodeAll.checked = false;
+                episodeInput.value = episode;
+                episodeInput.disabled = false;
+            }
+        }
+    }
+
+    // When season "All" is toggled
+    seasonAll.addEventListener('change', function() {
+        if (this.checked) {
+            seasonInput.value = '';
+            seasonInput.disabled = true;
+            // Force episode to All
+            episodeAll.checked = true;
+            episodeInput.value = '';
+            episodeInput.disabled = true;
+            episodeAll.disabled = true;
+        } else {
+            seasonInput.disabled = false;
+            episodeAll.disabled = false;
+            // If episode was forced, keep it as All but allow user to change
+            // But we want episode to remain All by default when season is un-checked
+            // Actually, keep episode as All but enable the input
+            episodeInput.disabled = true; // disabled until user unchecks episode All
+            // If user unchecks episode All, they can type
+        }
+    });
+
+    // When episode "All" is toggled
+    episodeAll.addEventListener('change', function() {
+        if (this.checked) {
+            episodeInput.value = '';
+            episodeInput.disabled = true;
+        } else {
+            episodeInput.disabled = false;
+            episodeInput.focus();
+        }
+    });
+
+    // Disable episode input when season All is checked (already handled above)
+    // Also if season input is empty, we treat it as 'all' for display but not for data
+
+    // ======================== LOAD NOTICE ========================
+    async function loadNotice(id) {
+        try {
+            const result = await apiRequest(`/${id}`, 'GET');
+            if (result.success && result.data) {
+                const data = result.data;
+                noticeIdInput.value = data._id;
+
+                const isDefault = data.id === 'default';
+                const type = data.type || 'default';
+
+                // Display linked item
+                if (isDefault) {
+                    linkedTitle.textContent = 'Default Notice';
+                    linkedType.textContent = 'Shown on all players';
+                    linkedPoster.style.display = 'none';
+                    linkedPlaceholder.style.display = 'flex';
+                    linkedPlaceholder.textContent = '📢';
+                    linkedSeasonEpisode.textContent = '';
+                    // Hide season/episode section
+                    seasonSection.style.display = 'none';
+                } else {
+                    linkedTitle.textContent = data.title || 'Unknown';
+                    linkedType.textContent = getTypeLabel(type);
+                    if (data.poster) {
+                        linkedPoster.src = data.poster;
+                        linkedPoster.alt = data.title || 'Poster';
+                        linkedPoster.style.display = 'block';
+                        linkedPlaceholder.style.display = 'none';
+                    } else {
+                        linkedPoster.style.display = 'none';
+                        linkedPlaceholder.style.display = 'flex';
+                        linkedPlaceholder.textContent = '🎬';
+                    }
+
+                    // Show season/episode section only for series
+                    if (type === 'series') {
+                        seasonSection.style.display = 'block';
+                        // Set season/episode values
+                        const season = data.season !== undefined ? data.season : null;
+                        const episode = data.episode !== undefined ? data.episode : null;
+                        setSeasonEpisode(season, episode);
+                        // Update display
+                        linkedSeasonEpisode.textContent = formatSeasonEpisode(season, episode, type);
+                    } else {
+                        seasonSection.style.display = 'none';
+                        linkedSeasonEpisode.textContent = '';
+                    }
+                }
+
+                // Set HTML content in TinyMCE
+                if (isEditorReady && editorInstance) {
+                    let content = data.html || '';
+                    if (content === '<p><br data-mce-bogus="1"></p>' || content.trim() === '') {
+                        content = '<p>Write your notice content here...</p>';
+                    }
+                    editorInstance.setContent(content);
+                }
+
+                // Set enabled state
+                setToggleState(data.enabled !== undefined ? data.enabled : true);
+
+                // Update subtitle
+                if (isDefault) {
+                    pageSubtitle.textContent = 'Editing the default notice';
+                } else {
+                    const se = formatSeasonEpisode(data.season, data.episode, type);
+                    pageSubtitle.textContent = `Editing notice for "${data.title || 'item'}"` +
+                        (se ? ` · ${se}` : '');
+                }
+            } else {
+                throw new Error('Notice not found');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to load notice: ' + err.message, 'error');
+            setTimeout(() => window.location.href = '/notice', 2000);
+        }
+    }
+
+    // ======================== SAVE ========================
+    async function saveNotice() {
+        let html = '';
+        if (editorInstance) {
+            html = editorInstance.getContent();
+        }
+        const enabled = enabledHidden.value === 'true';
+        const id = noticeIdInput.value;
+
+        if (!html || html === '<p><br data-mce-bogus="1"></p>' || html === '<p>Write your notice content here...</p>') {
+            showToast('Please enter some content', 'error');
+            return;
+        }
+
+        // Gather season/episode
+        let season = getSeasonValue();
+        let episode = getEpisodeValue();
+
+        // If season is 'all' or null, episode should be 'all' or null
+        if (season === 'all' || season === null) {
+            episode = 'all';
+        }
+
+        // If episode is 'all' or null, set to 'all'
+        if (episode === 'all' || episode === null) {
+            episode = 'all';
+        }
+
+        // If season is a number but episode is null, set episode to 'all'
+        if (typeof season === 'number' && (episode === null || episode === undefined)) {
+            episode = 'all';
+        }
+
+        try {
+            const payload = {
+                html,
+                enabled,
+                season: season,
+                episode: episode
+            };
+            const result = await apiRequest(`/${id}`, 'PATCH', payload);
+            if (result.success) {
+                showToast('Notice updated successfully');
+                setToggleState(enabled);
+                // Refresh display
+                const type = document.getElementById('linkedType').textContent.includes('Series') ? 'series' : 'other';
+                if (type === 'series') {
+                    linkedSeasonEpisode.textContent = formatSeasonEpisode(season, episode, 'series');
+                }
+            } else {
+                throw new Error(result.message || 'Update failed');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast(err.message, 'error');
+        }
+    }
+
+    saveBtn.addEventListener('click', saveNotice);
+
+    // ======================== SIDEBAR MOBILE ========================
+    const menuToggle = document.getElementById('menuToggle'),
+        closeSide = document.getElementById('closeSidebarMobile'),
+        overlay = document.getElementById('sidebarOverlay'),
+        sidebar = document.getElementById('sidebar');
+    menuToggle?.addEventListener('click', () => {
+        sidebar.classList.remove('sidebar-collapsed');
+        overlay.classList.remove('hidden');
+    });
+    closeSide?.addEventListener('click', () => {
+        sidebar.classList.add('sidebar-collapsed');
+        overlay.classList.add('hidden');
+    });
+    overlay?.addEventListener('click', () => {
+        sidebar.classList.add('sidebar-collapsed');
+        overlay.classList.add('hidden');
+    });
+    if (window.innerWidth < 768) sidebar?.classList.add('sidebar-collapsed');
+
+    // ======================== GREETING ========================
+    function updateDateTime() {
+        const now = new Date();
+        const hrs = now.getHours();
+        document.getElementById('greeting').innerText = hrs < 12 ? 'Good morning' : (hrs < 18 ? 'Good afternoon' :
+            'Good evening');
+        document.getElementById('currentDateTime').innerHTML = now.toLocaleString();
+    }
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+</script>
+</body>
+</html>

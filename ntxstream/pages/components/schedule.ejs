@@ -1,0 +1,297 @@
+<% if (Array.isArray(days) && schedule) { %>
+<!-- ========== DYNAMIC ANIMEX SCHEDULE (auto 3-colour dots, same image, today's day auto-selected) ========== -->
+<div class="animex_root_container">
+    <header class="animex_main_header">
+        <div class="animex_header_left">
+            <div class="animex_back_btn"></div>
+            <div class="animex_title_group">
+                <h1>SCHEDULE / <span class="animex_highlight_blue">TIMING</span></h1>
+                <p class="animex_subtitle">✦ Estimated Times Schedule ✦</p>
+            </div>
+        </div>
+        <div class="animex_header_right">
+            <div class="animex_clock_icon"><i class="fa-regular fa-clock"></i></div>
+            <img src="https://media.tenor.com/-P8OuVEbU7gAAAAi/jump-happy.gif" alt="Anime Avatar" class="animex_avatar_img">
+        </div>
+    </header>
+
+    <div class="animex_notice_panel">
+        <div class="animex_notice_left">
+            <div class="animex_info_badge">!</div>
+            <p class="animex_notice_text">Please note that the timings provided below are taken from internet. They <span class="animex_highlight_pink">do not necessarily indicate the exact time</span> of indexing for each title.</p>
+        </div>
+        <i class="fa-solid fa-calendar-days animex_notice_cal_icon"></i>
+    </div>
+
+    <div class="animex_slider_wrap">
+        <div class="animex_swiper_nav_btn" id="uniqPrevDayBtn"><i class="fas fa-chevron-left"></i></div>
+        <div class="swiper animex_days_swiper" id="uniqDaysSwiper">
+            <div class="swiper-wrapper" id="uniqSwiperDaysWrapper"></div>
+        </div>
+        <div class="animex_swiper_nav_btn" id="uniqNextDayBtn"><i class="fas fa-chevron-right"></i></div>
+    </div>
+
+    <div class="animex_schedule_head">
+        <i class="fa-regular fa-clock animex_section_clock_icon"></i>
+        <h2 id="currentDayTitleDynamic">MONDAY <span class="animex_highlight_blue">SCHEDULE</span></h2>
+    </div>
+
+    <div class="animex_timeline_wrapper">
+        <div class="animex_timeline_vertical_line"></div>
+        <div class="animex_schedule_list" id="dynamicScheduleList"></div>
+    </div>
+
+    <footer class="animex_footer_banner">
+        <div class="animex_footer_left">
+            <i class="fa-solid fa-bullhorn animex_megaphone_icon"></i>
+            <div class="animex_footer_text">
+                <h3>Stay Updated!</h3>
+                <p>New episodes are added soon as they are index. Keep visiting for more!</p>
+            </div>
+        </div>
+        <img src="https://media.tenor.com/MyPnF_oV1YAAAAAi/chika-thumbs-up.gif" alt="Anime character" class="animex_footer_chibi">
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // ----- 1. Get backend data -----
+        const daysArray = <%- JSON.stringify(days) %>;
+        const scheduleObj = <%- JSON.stringify(schedule) %>;
+
+        if (!daysArray || !scheduleObj) return;
+
+        // ----- 2. One fixed background image for all cards -----
+        const FIXED_BG_IMAGE = "https://i.pinimg.com/1200x/84/8d/6f/848d6f06a967f1f6d03803b60b650148.jpg";
+
+        // ----- 3. Dot colour cycle: cyan (blue), purple, pink -----
+        const dotClasses = ["animex_dot_cyan", "animex_dot_purple", "animex_dot_pink"];
+        function getDotClass(index) {
+            return dotClasses[index % dotClasses.length];
+        }
+
+        // ----- 4. Build days order preserving backend order -----
+        const daysOrder = daysArray.map(day => ({
+            key: day,
+            label: day.toUpperCase(),
+            icon: "fa-regular fa-calendar"
+        }));
+
+        // ----- 5. Determine today's day key (lowercase) from browser -----
+        const todayIndex = new Date().getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+        const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+        const todayKey = dayNames[todayIndex];
+        
+        // Set active day to today if present in daysArray, otherwise first day
+        let currentActiveDay = daysArray.includes(todayKey) ? todayKey : daysArray[0];
+        
+        let swiperInstance = null;
+
+        // Helper: escape HTML
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        // ----- 6. Render schedule for a given day -----
+        function renderSchedule(dayKey) {
+            const container = document.getElementById("dynamicScheduleList");
+            const titleSpan = document.getElementById("currentDayTitleDynamic");
+            if (!container) return;
+
+            const dayData = scheduleObj[dayKey] || [];
+            const dayDisplayName = dayKey.toUpperCase();
+            if (titleSpan) {
+                titleSpan.innerHTML = `${dayDisplayName} <span class="animex_highlight_blue">SCHEDULE</span>`;
+            }
+
+            if (!dayData.length) {
+                container.innerHTML = `<div style="text-align:center; padding:30px; background:#0e0922; border-radius:28px;">✨ No shows scheduled ✨</div>`;
+                return;
+            }
+
+            let html = "";
+            dayData.forEach((show, idx) => {
+                const dotClass = getDotClass(idx);
+                let timePart = show.time || "00:00";
+                let [hourMin, meridiem] = timePart.includes(" ") ? timePart.split(" ") : [timePart, ""];
+                if (!meridiem) meridiem = "";
+                const titleText = escapeHtml(show.title || "Untitled");
+                let badgeText = "NEW EPISODE";
+                if (show.note) badgeText = escapeHtml(show.note);
+                else if (show.badge) badgeText = escapeHtml(show.badge);
+
+                html += `
+                    <div class="animex_schedule_card">
+                        <div class="animex_timeline_dot_base ${dotClass}"></div>
+                        <div class="animex_card_time"><h3>${hourMin}</h3><p>${meridiem}</p></div>
+                        <div class="animex_card_content" style="background-image: linear-gradient(105deg, rgba(8,4,25,0.92) 30%, rgba(8,4,25,0.6) 80%), url('${FIXED_BG_IMAGE}'); background-size: cover;">
+                            <div class="animex_card_info">
+                                <h4>${titleText}</h4>
+                                <span class="animex_badge_tag"><i class="fa-solid fa-star-of-life"></i> ${badgeText}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // ----- 7. Update active button styling -----
+        function updateActiveButton(activeKey) {
+            document.querySelectorAll(".animex_day_button").forEach(btn => {
+                if (btn.getAttribute("data-day") === activeKey) {
+                    btn.classList.add("active");
+                } else {
+                    btn.classList.remove("active");
+                }
+            });
+        }
+
+        // ----- 8. Set active day (render + sync swiper) -----
+        function setActiveDay(dayKey, fromSwipe = false) {
+            if (currentActiveDay === dayKey) return;
+            currentActiveDay = dayKey;
+            updateActiveButton(currentActiveDay);
+            renderSchedule(currentActiveDay);
+            if (!fromSwipe && swiperInstance) {
+                const targetIdx = daysOrder.findIndex(d => d.key === currentActiveDay);
+                if (targetIdx !== -1 && swiperInstance.activeIndex !== targetIdx) {
+                    swiperInstance.slideTo(targetIdx, 250);
+                }
+            }
+        }
+
+        // ----- 9. Initialize Swiper with dynamic slides -----
+      function initSwiper() {
+      const wrapper = document.getElementById("uniqSwiperDaysWrapper");
+      if (!wrapper) return;
+
+      wrapper.innerHTML = "";
+
+      daysOrder.forEach(day => {
+          const slideDiv = document.createElement("div");
+          slideDiv.className = "swiper-slide";
+
+          const btn = document.createElement("button");
+          btn.className = `animex_day_button ${
+              currentActiveDay === day.key ? "active" : ""
+          }`;
+
+          btn.setAttribute("data-day", day.key);
+
+          btn.innerHTML = `
+              <i class="${day.icon}"></i>
+              ${day.label}
+          `;
+
+          btn.addEventListener("click", () => {
+              setActiveDay(day.key);
+
+              const idx = daysOrder.findIndex(
+                  d => d.key === day.key
+              );
+
+              swiperInstance.slideTo(idx);
+          });
+
+          slideDiv.appendChild(btn);
+          wrapper.appendChild(slideDiv);
+      });
+
+      if (swiperInstance) {
+          swiperInstance.destroy(true, true);
+      }
+
+      swiperInstance = new Swiper(".animex_days_swiper", {
+          slidesPerView: "auto",
+          spaceBetween: 12,
+          watchOverflow: true,
+          allowTouchMove: true,
+          grabCursor: true,
+          simulateTouch: true,
+          slideToClickedSlide: true
+      });
+
+      const prevBtn =
+          document.getElementById("uniqPrevDayBtn");
+
+      const nextBtn =
+          document.getElementById("uniqNextDayBtn");
+
+      if (prevBtn) {
+          prevBtn.onclick = () => {
+              let currentIndex =
+                  daysOrder.findIndex(
+                      d => d.key === currentActiveDay
+                  );
+
+              if (currentIndex > 0) {
+                  currentIndex--;
+
+                  setActiveDay(
+                      daysOrder[currentIndex].key
+                  );
+
+                  swiperInstance.slideTo(currentIndex);
+              }
+          };
+      }
+
+      if (nextBtn) {
+          nextBtn.onclick = () => {
+              let currentIndex =
+                  daysOrder.findIndex(
+                      d => d.key === currentActiveDay
+                  );
+
+              if (
+                  currentIndex <
+                  daysOrder.length - 1
+              ) {
+                  currentIndex++;
+
+                  setActiveDay(
+                      daysOrder[currentIndex].key
+                  );
+
+                  swiperInstance.slideTo(currentIndex);
+              }
+          };
+      }
+
+      const startIdx =
+          daysOrder.findIndex(
+              d => d.key === currentActiveDay
+          );
+
+      if (startIdx !== -1) {
+          swiperInstance.slideTo(startIdx, 0);
+      }
+  }
+
+        // ----- 10. Kickstart everything -----
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", () => {
+                initSwiper();
+                renderSchedule(currentActiveDay);
+            });
+        } else {
+            initSwiper();
+            renderSchedule(currentActiveDay);
+        }
+
+        // Optional back button demo
+        const backBtn = document.querySelector(".animex_back_btn");
+        if (backBtn) {
+            backBtn.addEventListener("click", () => alert("✨ Use ◀  ▶ buttons or swipe between days! ✨"));
+        }
+    })();
+</script>
+<% } %>
+</br></br>

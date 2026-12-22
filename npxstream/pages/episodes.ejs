@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%- include("./components/common") %>
+
+<main class="p-5 md:p-8 flex-1 overflow-y-auto scrollbar-thin">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <a href="/edit/<%= item?._id %>" class="group flex items-center gap-2 px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-xl text-sm text-gray-300 hover:bg-gray-700 transition-all">
+                <svg class="w-4 h-4 group-hover:-translate-x-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Back to Editor
+            </a>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Episodes</h1>
+                <p class="text-sm text-gray-400 mt-1 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                    <%= item?.meta?.title || 'Untitled Series' %>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <!-- Season Selector -->
+            <select id="seasonSelector" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:border-indigo-500 outline-none">
+                <% if (item?.seasons && item.seasons.length > 0) { %>
+                    <% item.seasons.forEach(s => { %>
+                    <option value="<%= s.season %>" <%= s.season == 1 ? 'selected' : '' %>>Season <%= s.season %></option>
+                    <% }) %>
+                <% } else { %>
+                    <option value="">No seasons</option>
+                <% } %>
+            </select>
+            <button id="saveAllEpisodesBtn" class="btn-primary px-6 py-2.5 text-white rounded-xl text-sm font-medium hover:scale-[1.02] transition-all flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                Save All
+            </button>
+        </div>
+    </div>
+
+    <input type="hidden" id="seriesId" value="<%= item?._id || '' %>">
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div class="stat-card p-5 flex items-center gap-4">
+            <div class="p-3 bg-indigo-500/10 rounded-xl border border-indigo-500/20">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            </div>
+            <div>
+                <span class="text-gray-400 text-sm">Total Seasons</span>
+                <div class="text-3xl font-bold text-white"><%= item?.total_seasons || item?.meta?.total_seasons || '0' %></div>
+            </div>
+        </div>
+        <div class="stat-card p-5 flex items-center gap-4">
+            <div class="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
+                <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+            </div>
+            <div>
+                <span class="text-gray-400 text-sm">Total Episodes</span>
+                <div class="text-3xl font-bold text-white"><%= item?.meta?.total_episodes ?? item?.seasons?.reduce((sum,s)=>sum + (s?.episodes?.length ?? s?.total_episodes ?? 0),0) ?? 0 %></div>
+            </div>
+        </div>
+        <div class="stat-card p-5 flex items-center gap-4">
+            <div class="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+                <span class="text-gray-400 text-sm">Last Updated</span>
+                <div class="text-lg font-semibold text-white"><%= item?.updated_at ? new Date(item.updated_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '—' %></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BULK LANGUAGE CHANGE -->
+    <div class="relative overflow-hidden bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700/60 rounded-2xl p-5 mb-6 shadow-lg">
+        <div class="absolute inset-0 bg-indigo-500/5 pointer-events-none"></div>
+        <div class="relative flex flex-col lg:flex-row lg:items-center gap-4">
+            <div class="flex items-center gap-3 min-w-fit">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/15 flex items-center justify-center border border-indigo-500/20">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-white font-semibold text-sm">Bulk Language Update</h3>
+                    <p class="text-xs text-gray-400">Change language for all episode links instantly</p>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 flex-1 lg:justify-end">
+                <select id="bulkLanguageSelect"
+                    class="bg-gray-900/80 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none min-w-[220px]">
+                </select>
+                <button id="applyBulkLanguageBtn"
+                    class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 px-6 py-3 rounded-xl text-white text-sm font-semibold transition-all duration-200 shadow-lg shadow-indigo-900/30 flex items-center justify-center gap-2 whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Apply to All Episodes
+                </button>
+            </div>
+        </div>
+        <div id="bulkStatus"
+            class="hidden mt-4 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">
+        </div>
+    </div>
+
+    <!-- Episodes Container -->
+    <div id="episodesContainer" class="space-y-6">
+    </div>
+</main>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<!-- SortableJS for drag-and-drop reordering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script>
+(function() {
+    const seriesId = document.getElementById('seriesId')?.value;
+    const seriesData = <%- JSON.stringify(item) %>;
+    
+    // Sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    const menuToggle = document.getElementById('menuToggle');
+    const closeBtn = document.getElementById('closeSidebarMobile');
+    function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+    function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+    if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    if (overlay) overlay.addEventListener('click', closeSidebar);
+    window.addEventListener('resize', function() {
+        if (window.innerWidth >= 768) { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); }
+    });
+    if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+    // Header datetime
+    function updateHeaderDateTime() {
+        const now = new Date();
+        const hours = now.getHours();
+        const greetingEl = document.getElementById('greeting');
+        if (greetingEl) {
+            if (hours < 12) greetingEl.textContent = 'Good Morning';
+            else if (hours < 18) greetingEl.textContent = 'Good Afternoon';
+            else greetingEl.textContent = 'Good Evening';
+        }
+        const dateTimeEl = document.getElementById('currentDateTime');
+        if (dateTimeEl) {
+            const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            dateTimeEl.textContent = now.toLocaleDateString('en-US', options) + ' · ' + now.getFullYear();
+        }
+    }
+    updateHeaderDateTime();
+    setInterval(updateHeaderDateTime, 1000);
+
+    const seasonSelector = document.getElementById('seasonSelector');
+    const container = document.getElementById('episodesContainer');
+
+    let LANGUAGES = [];
+
+    async function loadLanguages() {
+        try {
+            const res = await fetch('/languagess?limit=500');
+            const json = await res.json();
+            if (json.success) {
+                LANGUAGES = (json.data || []).map(x => x.name);
+                LANGUAGES = ['Multi', ...LANGUAGES.filter(x => x !== 'Multi')];
+            }
+        } catch (err) {
+            console.error('Language load failed', err);
+            LANGUAGES = ['Multi'];
+        }
+    }
+
+    function languageOptions(selected) {
+        if (!selected || selected === '' || selected === 'undefined' || selected === 'null') selected = 'Multi';
+        return LANGUAGES.map(l => `<option value="${l}" ${l === selected ? 'selected' : ''}>${l}</option>`).join('');
+    }
+
+    function qualityOptions(selected = '1080p') {
+        const quals = ['4K', '1080p', '720p', '480p', '360p'];
+        return quals.map(q => `<option value="${q}" ${q === selected ? 'selected' : ''}>${q}</option>`).join('');
+    }
+
+    function renderSeason(seasonNum) {
+        const season = seriesData.seasons?.find(s => s.season == seasonNum);
+        if (!season) {
+            container.innerHTML = `<div class="text-center py-12 text-gray-400">No episodes found for this season.</div>`;
+            return;
+        }
+        const episodes = season.episodes || [];
+        let html = '';
+        episodes.forEach(ep => {
+            const backdropUrl = ep.image || seriesData.images?.backdrop || '';
+            let sources = [];
+            if (ep.sources && Array.isArray(ep.sources)) {
+                sources = ep.sources.map(item => {
+                    if (typeof item === 'string') {
+                        return { url: item, language: 'Multi', quality: '1080p', type: 'stream' };
+                    }
+                    return {
+                        url: item.url || '',
+                        language: item.language || 'Multi',
+                        quality: item.quality || '1080p',
+                        type: item.type || 'stream'
+                    };
+                });
+            }
+            
+            html += `
+                <div class="episode-card" data-season="${seasonNum}" data-episode="${ep.episode}">
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <div class="lg:w-48 flex-shrink-0">
+                            ${backdropUrl ? 
+                                `<img src="${backdropUrl}" class="backdrop-thumb w-full rounded-lg object-cover aspect-video bg-gray-800" onerror="this.style.display='none'">` :
+                                `<div class="backdrop-thumb w-full aspect-video bg-gray-800/50 rounded-lg flex items-center justify-center text-gray-500 text-xs">No backdrop</div>`
+                            }
+                        </div>
+                        <div class="flex-1 space-y-4">
+                            <div class="flex items-start justify-between">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1">
+                                    <div>
+                                        <label class="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-1">Episode #${ep.episode} Title</label>
+                                        <input type="text" class="ep-title input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" value="${escapeHtml(ep.title || '')}" placeholder="Episode title">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-1">Permalink</label>
+                                        <input type="text" class="ep-link input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono" value="${escapeHtml(ep.link || ep.links || '')}" placeholder="/episode/...">
+                                    </div>
+                                </div>
+                                <button class="delete-episode-btn ml-3 p-2 text-gray-400 hover:text-rose-400 hover:bg-gray-800 rounded-lg transition" title="Delete Episode">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 gap-3">
+                                <div>
+                                    <label class="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-1">Background URL (16:9 image)</label>
+                                    <input type="text" class="ep-background input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" value="${escapeHtml(ep.image || '')}" placeholder="https://...">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="text-xs font-medium text-gray-400 uppercase tracking-wider">Stream/Download Links</label>
+                                    <button type="button" class="add-link-row-btn text-xs bg-indigo-600/20 text-indigo-400 px-3 py-1.5 rounded-lg hover:bg-indigo-600/30 transition flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                        Add Link
+                                    </button>
+                                </div>
+                                <div class="link-table-container">
+                                    <table class="link-table w-full">
+                                        <thead>
+                                            <tr class="text-left text-xs text-gray-400 border-b border-gray-700">
+                                                <th class="pb-2 w-8"></th> <!-- drag handle -->
+                                                <th class="pb-2 w-1/4">Language</th>
+                                                <th class="pb-2 w-1/5">Quality</th>
+                                                <th class="pb-2">Link URL</th>
+                                                <th class="pb-2 w-10"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="link-tbody">
+                                            ${sources.map(src => `
+                                                <tr class="link-row">
+                                                    <td class="drag-handle py-1 text-center cursor-grab text-gray-500 hover:text-white transition" title="Drag to reorder">
+                                                        <svg class="w-4 h-4 mx-auto" fill="currentColor" viewBox="0 0 24 24"><path d="M8 6h2v2H8V6zm6 0h2v2h-2V6zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zm-6 5h2v2H8v-2zm6 0h2v2h-2v-2z"/></svg>
+                                                    </td>
+                                                    <td class="py-1"><select class="link-language input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">${languageOptions(src.language)}</select></td>
+                                                    <td class="py-1"><select class="link-quality input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">${qualityOptions(src.quality)}</select></td>
+                                                    <td class="py-1"><input type="text" class="link-url input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm" value="${escapeHtml(src.url)}" placeholder="https://..."></td>
+                                                    <td class="text-center"><button type="button" class="remove-link-row-btn text-gray-400 hover:text-red-400 p-1">✕</button></td>
+                                                </tr>
+                                            `).join('')}
+                                            ${sources.length === 0 ? `
+                                                <tr class="empty-row"><td colspan="5" class="text-gray-500 text-sm py-2 text-center">No links added. Click "Add Link" to begin.</td></tr>
+                                            ` : ''}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-end">
+                                <button class="save-episode-btn px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-all shadow-md shadow-indigo-600/20">
+                                    Save Episode
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html || `<div class="text-center py-12 text-gray-400">No episodes in this season.</div>`;
+        attachEpisodeEvents();
+        makeAllEpisodeTablesSortable(); // initialize drag-and-drop on all tables
+    }
+
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+
+    function attachEpisodeEvents() {
+        // Delete Episode buttons
+        document.querySelectorAll('.delete-episode-btn').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                const card = this.closest('.episode-card');
+                const season = Number(card.dataset.season);
+                const episode = Number(card.dataset.episode);
+                if (!confirm(`Delete Episode ${episode} from Season ${season}? This cannot be undone.`)) return;
+                this.disabled = true;
+                const originalHTML = this.innerHTML;
+                this.innerHTML = '<svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>';
+                try {
+                    const res = await fetch(`/editor/${seriesId}/episodes/${season}/${episode}`, { method: 'DELETE' });
+                    const result = await res.json();
+                    if (result.success) {
+                        const seasonObj = seriesData?.seasons?.find(s => Number(s.season) === season);
+                        if (seasonObj) {
+                            seasonObj.episodes = seasonObj.episodes.filter(ep => Number(ep.episode) !== episode);
+                            seasonObj.total_episodes = seasonObj.episodes.length;
+                        }
+                        card.style.transition = 'all .22s ease';
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(.96)';
+                        setTimeout(() => location.reload(), 220);
+                    } else {
+                        alert(result.error || 'Delete failed');
+                        this.disabled = false;
+                        this.innerHTML = originalHTML;
+                    }
+                } catch (err) {
+                    alert(err.message);
+                    this.disabled = false;
+                    this.innerHTML = originalHTML;
+                }
+            });
+        });
+
+        // Background URL live update
+        document.querySelectorAll('.ep-background').forEach(input => {
+            input.addEventListener('input', function() {
+                const card = this.closest('.episode-card');
+                const thumb = card.querySelector('.backdrop-thumb');
+                const newUrl = this.value.trim();
+                if (thumb) {
+                    if (newUrl) {
+                        if (thumb.tagName === 'IMG') {
+                            thumb.src = newUrl;
+                        } else {
+                            const img = document.createElement('img');
+                            img.src = newUrl;
+                            img.className = thumb.className;
+                            img.onerror = () => { img.style.display = 'none'; };
+                            thumb.replaceWith(img);
+                        }
+                        thumb.style.display = 'block';
+                    } else {
+                        if (thumb.tagName === 'IMG') {
+                            const div = document.createElement('div');
+                            div.className = thumb.className + ' flex items-center justify-center text-gray-500 text-xs';
+                            div.textContent = 'No backdrop';
+                            thumb.replaceWith(div);
+                        }
+                    }
+                }
+            });
+        });
+
+        // Add link row
+        document.querySelectorAll('.add-link-row-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const card = this.closest('.episode-card');
+                const tbody = card.querySelector('.link-tbody');
+                const emptyRow = tbody.querySelector('.empty-row');
+                if (emptyRow) emptyRow.remove();
+                
+                const newRow = document.createElement('tr');
+                newRow.className = 'link-row';
+                newRow.innerHTML = `
+                    <td class="drag-handle py-1 text-center cursor-grab text-gray-500 hover:text-white transition" title="Drag to reorder">
+                        <svg class="w-4 h-4 mx-auto" fill="currentColor" viewBox="0 0 24 24"><path d="M8 6h2v2H8V6zm6 0h2v2h-2V6zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zm-6 5h2v2H8v-2zm6 0h2v2h-2v-2z"/></svg>
+                    </td>
+                    <td class="py-1"><select class="link-language input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">${languageOptions()}</select></td>
+                    <td class="py-1"><select class="link-quality input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm">${qualityOptions()}</select></td>
+                    <td class="py-1"><input type="text" class="link-url input-field w-full bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-sm" placeholder="https://..."></td>
+                    <td class="text-center"><button type="button" class="remove-link-row-btn text-gray-400 hover:text-red-400 p-1">✕</button></td>
+                `;
+                tbody.appendChild(newRow);
+                newRow.querySelector('.remove-link-row-btn').addEventListener('click', function() {
+                    newRow.remove();
+                    if (tbody.children.length === 0) {
+                        tbody.innerHTML = `<tr class="empty-row"><td colspan="5" class="text-gray-500 text-sm py-2 text-center">No links added. Click "Add Link" to begin.</td></tr>`;
+                    }
+                });
+                // Reinitialize Sortable for this tbody to include the new row
+                makeTableSortable(tbody);
+            });
+        });
+
+        // Remove link row (existing rows)
+        document.querySelectorAll('.remove-link-row-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const tbody = row.parentElement;
+                row.remove();
+                if (tbody.children.length === 0) {
+                    tbody.innerHTML = `<tr class="empty-row"><td colspan="5" class="text-gray-500 text-sm py-2 text-center">No links added. Click "Add Link" to begin.</td></tr>`;
+                }
+            });
+        });
+
+        // Save episode
+        document.querySelectorAll('.save-episode-btn').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const card = this.closest('.episode-card');
+                const season = parseInt(card.dataset.season);
+                const episode = parseInt(card.dataset.episode);
+                const title = card.querySelector('.ep-title').value;
+                const link = card.querySelector('.ep-link').value;
+                const image = card.querySelector('.ep-background').value;
+                
+                const rows = card.querySelectorAll('.link-row');
+                const sourcesArray = [];
+                rows.forEach(row => {
+                    const url = row.querySelector('.link-url').value.trim();
+                    const language = row.querySelector('.link-language').value;
+                    const quality = row.querySelector('.link-quality').value;
+                    if (url) {
+                        sourcesArray.push({ url, language, quality, type: 'stream' });
+                    }
+                });
+                
+                this.disabled = true;
+                const originalText = this.textContent;
+                this.textContent = 'Saving...';
+                try {
+                    const response = await fetch(`/editor/${seriesId}/episodes`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            season,
+                            episode,
+                            title,
+                            image,
+                            link,
+                            overwrite: true,
+                            sources: sourcesArray
+                        })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        this.textContent = '✓ Saved';
+                        this.classList.add('bg-green-600');
+                    } else {
+                        throw new Error(result.error || 'Failed');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    this.textContent = 'Error';
+                    this.classList.add('bg-red-600');
+                }
+                setTimeout(() => {
+                    this.textContent = originalText;
+                    this.classList.remove('bg-green-600', 'bg-red-600');
+                    this.disabled = false;
+                }, 2000);
+            });
+        });
+    }
+
+    // ------------------ Drag-and-drop logic ------------------
+    function makeTableSortable(tbody) {
+        // Destroy previous Sortable instance on this tbody, if any
+        if (tbody.sortableInstance) {
+            tbody.sortableInstance.destroy();
+        }
+        tbody.sortableInstance = Sortable.create(tbody, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'bg-gray-700/50',
+            onEnd: function() {
+                // DOM order is already updated; no need to sync with an external array
+            }
+        });
+    }
+
+    function makeAllEpisodeTablesSortable() {
+        document.querySelectorAll('.link-tbody').forEach(tbody => {
+            makeTableSortable(tbody);
+        });
+    }
+
+    // Wrap everything in async IIFE
+    (async function init() {
+        await loadLanguages();
+
+        const bulkSelect = document.getElementById('bulkLanguageSelect');
+        if (bulkSelect) {
+            bulkSelect.innerHTML = languageOptions('Multi');
+        }
+
+        document.getElementById('applyBulkLanguageBtn')?.addEventListener('click', async function() {
+            const targetLang = bulkSelect.value;
+            const allCards = document.querySelectorAll('.episode-card');
+            let count = 0;
+            allCards.forEach(card => {
+                const langSelects = card.querySelectorAll('.link-language');
+                langSelects.forEach(select => {
+                    select.value = targetLang;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    count++;
+                });
+            });
+            const statusEl = document.getElementById('bulkStatus');
+            if (statusEl) {
+                statusEl.classList.remove('hidden');
+                statusEl.textContent = `✓ ${count} link(s) updated to "${targetLang}". Saving...`;
+            }
+            const saveBtn = document.getElementById('saveAllEpisodesBtn');
+            if (saveBtn) saveBtn.click();
+            setTimeout(() => {
+                if (statusEl) statusEl.textContent = `✓ ${count} link(s) updated and saved.`;
+            }, 1500);
+            setTimeout(() => statusEl?.classList.add('hidden'), 5000);
+        });
+
+        if (seasonSelector) {
+            const storageKey = `episodesSeason_${seriesId}`;
+            const savedSeason = localStorage.getItem(storageKey);
+            if (savedSeason && seasonSelector.querySelector(`option[value="${savedSeason}"]`)) {
+                seasonSelector.value = savedSeason;
+            }
+            seasonSelector.addEventListener('change', (e) => {
+                localStorage.setItem(storageKey, e.target.value);
+                renderSeason(e.target.value);
+            });
+            renderSeason(seasonSelector.value);
+        }
+
+        document.getElementById('saveAllEpisodesBtn')?.addEventListener('click', async function() {
+            const cards = document.querySelectorAll('.episode-card');
+            let saved = 0;
+            this.disabled = true;
+            this.innerHTML = '<svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Saving...';
+            
+            for (const card of cards) {
+                const season = parseInt(card.dataset.season);
+                const episode = parseInt(card.dataset.episode);
+                const title = card.querySelector('.ep-title').value;
+                const link = card.querySelector('.ep-link').value;
+                const image = card.querySelector('.ep-background').value;
+                const rows = card.querySelectorAll('.link-row');
+                const sourcesArray = [];
+                rows.forEach(row => {
+                    const url = row.querySelector('.link-url').value.trim();
+                    const language = row.querySelector('.link-language').value;
+                    const quality = row.querySelector('.link-quality').value;
+                    if (url) {
+                        sourcesArray.push({ url, language, quality, type: 'stream' });
+                    }
+                });
+                try {
+                    const response = await fetch(`/editor/${seriesId}/episodes`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            season,
+                            episode,
+                            title,
+                            image,
+                            link,
+                            overwrite: true,
+                            sources: sourcesArray
+                        })
+                    });
+                    const result = await response.json();
+                    if (result.success) saved++;
+                } catch (err) {}
+            }
+            this.innerHTML = `✓ Saved ${saved}/${cards.length}`;
+            setTimeout(() => {
+                this.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg> Save All';
+                this.disabled = false;
+            }, 3000);
+        });
+    })();
+
+})();
+</script>
+</body>
+</html>

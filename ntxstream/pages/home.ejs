@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en-US" prefix="og: https://ogp.me/ns#">
+   <head>      
+<title><%= siteName %> - Home</title>
+<!--meta-->
+<%- include("components/meta") %>
+
+     <style>
+.hd .logo img
+ {
+  display: none;
+}
+.home-search.hdd.shwc {
+    display: block;
+}
+.entry-meta {
+    text-align: center;
+}
+.btn, button, [type='button'], [type='reset'], [type='submit'], .pagination a, .extend, .tagcloud a, a.comment-reply-link {
+    padding: .1rem .5rem !important;
+}
+@media (max-width: 992px) {
+  .search > .btn,
+  .hd .logo img,
+  .hd .search input {
+    display: inline-block; 
+  }
+}
+      .sub-menu {
+  display: none;
+  position: absolute;
+  z-index: 9999;
+  width: 100%;
+}
+
+.sub-menu.on {
+  display: block;
+}
+.search.loading i {
+  pointer-events: none;
+}
+
+.sub-menu .loading {
+  padding: 10px;
+  text-align: center;
+}
+</style>
+<style>
+
+/* .home-search form>input {
+    height: auto;
+	font-size: unset;
+}
+
+.home-search form>.btn {
+    line-height: inherit;
+    font-size: unset;
+} */
+@media (min-width: 992px) {
+    .dfxc {
+        justify-content: center;
+    }
+}
+.search input {
+    border-radius: 5rem;
+    background-color: rgb(0 10 117 / 20%);
+    border: 2px solid #595959;
+    padding-right: 3rem;
+    line-height: calc(2rem - 4px);
+}
+.home-search form>.btn {
+    line-height: inherit !important;
+}
+.btn.more {
+    border-radius: 5rem;
+    border: 2px solid #d7d7d769 !important;
+    line-height: calc(1.5rem - 4px) !important;
+    font-size: medium;
+    background: #000437 !important;
+    background-color: #000437 !important;
+}
+/* .hd {
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+
+}
+.home-search {
+    padding-top: 0 !important;
+} */
+
+</style>
+   </head>
+   <body class="home blog wp-custom-logo wp-theme-torofilm side-none">
+      <div id="aa-wp" class="cont">
+          
+<!--header-->
+<%- include("components/header") %>
+
+
+         <div class="bd">
+            <div class="home-search hdd shwc">
+               <figure class="logo tac"><img src="/public/img/sitename/TOONSTREAM.png"></figure>
+               <form id="form-shs" class="search full" onsubmit="return fixSearchUrl(this)">
+                  <input id="tr_live_search" name="s" type="text" placeholder="Search">
+                  <button type="submit" class="btn npd lnk"><i id="sl-home" class="fa-search"></i></button>
+                  <ul id="res-sj" class="sub-menu"></ul>
+               </form>
+            </div>
+            <div class="dfxc">
+               <main class="main-site">
+                   
+<%- include("components/anime-card") %>
+<%- include("components/btn") %>
+<%- include("components/language-card") %>
+                  
+<%- include("components/save-slider.ejs") %>
+<!--series-->
+
+<style>
+  .watch_history_widget .entry-title{
+    font-size:14px;
+    font-weight:600;
+    line-height:1.4;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    display:block;
+    width:100%;
+}
+  </style>
+<script src="/public/js/swiper-bundle.min.js"></script>
+
+<%- adscode?.banner1 || "" %>
+
+<%- include("components/freshdrop", {
+  widget: {
+    title: "Fresh Drop",
+    items: fseries
+  }
+}) %>
+
+<%- adscode?.banner2 || "" %>
+
+<%- include("components/random", {
+  widget: {
+    title: "Random series",
+    viewMoreUrl: "/series",
+    items: randomSeries
+  }
+}) %>
+
+
+<%- include("components/post-slider", {
+  widget: {
+    title: "Anime Series",
+    viewMoreUrl: "/category/anime-series",
+    items: animeSeries
+  }
+}) %>
+
+<%- include("components/post-slider", {
+  widget: {
+    title: "Animated Series",
+    viewMoreUrl: "/category/Animation-&-Cartoon-Series",
+    items: animationSeries
+  }
+}) %>
+
+ <%- adscode?.banner3 || "" %>   
+        
+ <!--movie-->
+
+<%- include("components/post-slider", {
+  widget: {
+    title: "Anime Movies",
+    viewMoreUrl: "/category/anime-movies",
+    items: animeMovies
+  }
+}) %>
+<%- include("components/post-slider", {
+  widget: {
+    title: "Animated Movies",
+    viewMoreUrl: "/category/animation-&-cartoon-movie",
+    items: animationMovies
+  }
+}) %>
+  <%- include("components/random", {
+  widget: {
+    title: "Random Movies",
+    viewMoreUrl: "/movies",
+    items: randomMovies
+  }
+}) %>   
+
+ <%- include("components/a2z-list") %>
+     
+     
+               </main>
+
+                  <div>
+  
+                 
+            </div>
+         </div>
+         
+         <!--footer-->
+ <%- include("components/footer") %>
+ 
+		<div class="bghd"><img loading="lazy" src="/public/img/Toonstream-Footer-wallpaper.webp"></div>
+		<div class="bgft"><img loading="lazy" src="/public/img/Darling-in-The-Franxxx.webp"></div>
+      <!-- modal -->
+  
+     
+
+<script>
+function toggleSearchForm() {
+  const searchForm = document.querySelector('.search.full');
+
+  if (!searchForm) return;
+
+  if (window.innerWidth >= 992) {
+    searchForm.style.display = 'none';
+  } else {
+    searchForm.style.display = 'block'; 
+  }
+}
+
+// Run once on load
+window.addEventListener('DOMContentLoaded', toggleSearchForm);
+
+// Run on resize
+window.addEventListener('resize', toggleSearchForm);
+</script>
+
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      new Swiper(".watch-history-swiper-container", {
+        slidesPerView: 2,
+        spaceBetween: 12,
+        speed: 200,
+        grabCursor: true,
+
+        breakpoints: {
+          280: {
+            slidesPerView: 2.5
+          },
+          668: {
+            slidesPerView: 3.5
+          },
+          1024: {
+            slidesPerView: 4.5
+          },
+          1280: {
+            slidesPerView: 6.5
+          }
+        }
+      });
+
+    });
+  </script>  
+ </body>
+</html>

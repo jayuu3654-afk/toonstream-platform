@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+
+        <!-- DASHBOARD CONTENT (padding) -->
+        <main class="p-4 md:p-6 space-y-6">
+            
+            <!-- CARDS (Total posts, comments, recent posts, earnings) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- series posts -->
+                <div class="bg-gray-900 rounded-xl p-5 border border-gray-800 card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-gray-400">Total Series</p>
+                            <p class="text-2xl font-bold text-white mt-1">
+                                <%= seriesCount %>
+                            </p>
+                            <span class="text-xs text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded-full inline-flex items-center mt-2">
+                                +12.3%
+                            </span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-indigo-600/20 text-indigo-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- movies summary -->
+                <div class="bg-gray-900 rounded-xl p-5 border border-gray-800 card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-gray-400">Total Movies</p>
+                            <p class="text-2xl font-bold text-white mt-1">
+                                <%= moviesCount %>
+                            </p>
+                            <span class="text-xs text-rose-400 bg-rose-950/50 px-2 py-0.5 rounded-full inline-flex items-center mt-2">-2.4%</span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-emerald-600/20 text-emerald-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                d="M4 8h16M4 8v10a2 2 0 002 2h12a2 2 0 002-2V8M4 8l2-4h12l2 4M8 4v4M16 4v4" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>                
+                <!-- total comments -->
+                <div class="bg-gray-900 rounded-xl p-5 border border-gray-800 card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-gray-400">Total Comments</p>
+                            <p class="text-2xl font-bold text-white mt-1">
+                                <%= commentsCount %>
+                            </p>
+                            <span class="text-xs text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded-full inline-flex items-center mt-2">+8.1%</span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-sky-600/20 text-sky-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <!-- recent posts count -->
+                <div class="bg-gray-900 rounded-xl p-5 border border-gray-800 card-hover">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-sm text-gray-400">Recent posts (7d)</p>
+                            <p class="text-2xl font-bold text-white mt-1">48</p>
+                            <span class="text-xs text-amber-400 bg-amber-950/50 px-2 py-0.5 rounded-full inline-flex items-center mt-2">+3 since yesterday</span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-amber-600/20 text-amber-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIVE PLATFORM TOOLS (Reports, Requests, Push, Backup, Cache) -->
+            <section class="bg-gray-900 rounded-2xl p-5 border border-gray-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-lg font-semibold text-white flex items-center">
+                        <span class="w-1 h-5 bg-emerald-500 rounded-full mr-2"></span>Live Platform Overview
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="/reports" class="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 text-xs font-semibold hover:bg-rose-600/30">⚠ Reports</a>
+                        <a href="/requests" class="px-3 py-1.5 rounded-lg bg-amber-600/20 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-600/30">📩 Requests</a>
+                        <% if (user && user.role !== "author") { %>
+                        <button id="flushCacheBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold hover:bg-indigo-600/30">🧹 Flush Cache</button>
+                        <a href="/api/backup/series" class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 border border-gray-700 text-xs font-semibold hover:bg-gray-700">⬇ Export Series</a>
+                        <a href="/api/backup/movies" class="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 border border-gray-700 text-xs font-semibold hover:bg-gray-700">⬇ Export Movies</a>
+                        <% } %>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-gray-800/70 rounded-xl p-4 border border-gray-700">
+                        <p class="text-xs text-gray-400">Open Link Reports</p>
+                        <p id="statOpenReports" class="text-2xl font-bold text-rose-400 mt-1">-</p>
+                    </div>
+                    <div class="bg-gray-800/70 rounded-xl p-4 border border-gray-700">
+                        <p class="text-xs text-gray-400">Pending Requests</p>
+                        <p id="statPendingRequests" class="text-2xl font-bold text-amber-400 mt-1">-</p>
+                    </div>
+                    <div class="bg-gray-800/70 rounded-xl p-4 border border-gray-700">
+                        <p class="text-xs text-gray-400">Push Subscribers</p>
+                        <p id="statPushTokens" class="text-2xl font-bold text-emerald-400 mt-1">-</p>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-300 mb-2">🔥 Top Viewed</h3>
+                    <div id="topViewedList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-gray-400">Loading...</div>
+                </div>
+            </section>
+            <script>
+              (async () => {
+                try {
+                  const res = await fetch("/api/dashboard-stats");
+                  const s = await res.json();
+                  if (s.success) {
+                    document.getElementById("statOpenReports").textContent = s.openReports;
+                    document.getElementById("statPendingRequests").textContent = s.pendingRequests;
+                    document.getElementById("statPushTokens").textContent = s.pushTokens;
+                    const box = document.getElementById("topViewedList");
+                    box.innerHTML = (s.topViewed || []).length
+                      ? s.topViewed.map(v => `<div class="bg-gray-800/60 border border-gray-700 rounded-lg px-3 py-2 flex justify-between gap-2"><span class="text-white truncate">${String(v.title).replace(/</g,'&lt;')}</span><span class="text-emerald-400 font-semibold whitespace-nowrap">${v.views} views</span></div>`).join("")
+                      : "<span>No views recorded yet.</span>";
+                  }
+                } catch {}
+                const flush = document.getElementById("flushCacheBtn");
+                if (flush) {
+                  flush.addEventListener("click", async () => {
+                    flush.disabled = true;
+                    const r = await fetch("/api/flush-site-cache", { method: "POST" });
+                    const j = await r.json();
+                    flush.disabled = false;
+                    alert(j.success ? "Site cache cleared!" : ("Cache clear failed: " + (j.message || r.status)));
+                  });
+                }
+              })();
+            </script>
+
+            <!-- EARNINGS SECTION (ad network cards) -->
+            <section class="bg-gray-900/60 rounded-2xl p-5 border border-gray-800">
+                <h2 class="text-lg font-semibold text-white mb-4 flex items-center"><span class="w-1 h-5 bg-indigo-500 rounded-full mr-2"></span>Ad Network earnings</h2>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- today -->
+                    <div class="bg-gray-800/80 p-4 rounded-xl border border-gray-700 card-hover">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Today</span>
+                            <span class="text-xs text-emerald-400 bg-emerald-950/50 px-1.5 rounded-full">+2.1%</span>
+                        </div>
+                        <div class="flex items-end justify-between mt-2">
+                            <span class="text-xl font-bold text-white">$1,284</span>
+                            <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                        </div>
+                    </div>
+                    <!-- yesterday -->
+                    <div class="bg-gray-800/80 p-4 rounded-xl border border-gray-700 card-hover">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Yesterday</span>
+                            <span class="text-xs text-rose-400 bg-rose-950/50 px-1.5 rounded-full">-0.7%</span>
+                        </div>
+                        <div class="flex items-end justify-between mt-2">
+                            <span class="text-xl font-bold text-white">$1,257</span>
+                            <svg class="w-6 h-6 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                        </div>
+                    </div>
+                    <!-- last 7 days (with mini chart) -->
+                    <div class="bg-gray-800/80 p-4 rounded-xl border border-gray-700 card-hover col-span-2 lg:col-span-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Last 7 days</span>
+                            <span class="text-xs text-emerald-400 bg-emerald-950/50 px-1.5 rounded-full">+5.3%</span>
+                        </div>
+                        <div class="flex items-end justify-between mt-2">
+                            <span class="text-xl font-bold text-white">$9.2k</span>
+                            <!-- mini bar chart emulation -->
+                            <div class="flex items-end space-x-1 h-8">
+                                <div class="w-2 bg-indigo-400 h-4 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-400 h-6 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-400 h-7 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-400 h-5 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-300 h-8 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-400 h-4 rounded-sm"></div>
+                                <div class="w-2 bg-indigo-400 h-6 rounded-sm"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- last 30 days -->
+                    <div class="bg-gray-800/80 p-4 rounded-xl border border-gray-700 card-hover">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Last 30 days</span>
+                            <span class="text-xs text-emerald-400 bg-emerald-950/50 px-1.5 rounded-full">+12%</span>
+                        </div>
+                        <div class="flex items-end justify-between mt-2">
+                            <span class="text-xl font-bold text-white">$38.4k</span>
+                            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- POSTS TABLE & COMMENTS 2-COLUMN LAYOUT -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- left: posts table (spans 2 cols) -->
+                <div class="lg:col-span-2 bg-gray-900 rounded-2xl border border-gray-800 p-5">
+                    <h3 class="text-white font-semibold mb-3 flex items-center">📄 Recent posts</h3>
+                    <div class="overflow-x-auto scrollable-table -mx-2 px-2">
+                        <table class="min-w-[640px] w-full text-sm">
+                            <thead class="text-gray-400 border-b border-gray-800">
+                                <tr>
+                                    <th class="text-left py-3 font-medium">Title</th>
+                                    <th class="text-left py-3 font-medium">Date</th>
+                                    <th class="text-left py-3 font-medium">Status</th>
+                                    <th class="text-left py-3 font-medium">Views</th>
+                                    <th class="text-left py-3 font-medium">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-800">
+                                <tr class="hover:bg-gray-800/50 transition">
+                                    <td class="py-3 text-white">Why JAMstack in 2025</td>
+                                    <td class="py-3 text-gray-400">2025-03-18</td>
+                                    <td class="py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-900/50 text-green-300">Published</span></td>
+                                    <td class="py-3 text-gray-300">2.4k</td>
+                                    <td class="py-3">
+                                        <button class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button>
+                                        <button class="text-rose-400 hover:text-rose-300">Delete</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-800/50 transition">
+                                    <td class="py-3 text-white">Dark mode best practices</td>
+                                    <td class="py-3 text-gray-400">2025-03-17</td>
+                                    <td class="py-3"><span class="px-2 py-1 text-xs rounded-full bg-yellow-900/50 text-yellow-300">Draft</span></td>
+                                    <td class="py-3 text-gray-300">846</td>
+                                    <td class="py-3"><button class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button><button class="text-rose-400 hover:text-rose-300">Delete</button></td>
+                                </tr>
+                                <tr class="hover:bg-gray-800/50 transition">
+                                    <td class="py-3 text-white">Tailwind v4 migration</td>
+                                    <td class="py-3 text-gray-400">2025-03-16</td>
+                                    <td class="py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-900/50 text-green-300">Published</span></td>
+                                    <td class="py-3 text-gray-300">5.1k</td>
+                                    <td class="py-3"><button class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button><button class="text-rose-400 hover:text-rose-300">Delete</button></td>
+                                </tr>
+                                <tr class="hover:bg-gray-800/50 transition">
+                                    <td class="py-3 text-white">Auth patterns in 2025</td>
+                                    <td class="py-3 text-gray-400">2025-03-15</td>
+                                    <td class="py-3"><span class="px-2 py-1 text-xs rounded-full bg-green-900/50 text-green-300">Published</span></td>
+                                    <td class="py-3 text-gray-300">1.2k</td>
+                                    <td class="py-3"><button class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button><button class="text-rose-400 hover:text-rose-300">Delete</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- right: comments list (recent) -->
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-5">
+                    <h3 class="text-white font-semibold mb-3 flex items-center">💬 Recent comments</h3>
+                    <div id="recentCommentsContainer" class="space-y-4">
+                        <!-- Comments will be loaded here dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECENT ACTIVITY PANEL (timeline) -->
+            <section class="bg-gray-900 rounded-2xl border border-gray-800 p-5">
+                <h3 class="text-white font-semibold mb-4 flex items-center"><span class="w-1 h-5 bg-indigo-400 rounded-full mr-2"></span>Recent activity</h3>
+                <div class="relative pl-6 space-y-5">
+                    <!-- timeline item -->
+                    <div class="timeline-item relative">
+                        <div class="timeline-dot absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-indigo-400 bg-gray-900"></div>
+                        <div class="ml-6"><span class="text-sm text-white font-medium">New post published</span><span class="text-xs text-gray-500 ml-3">10 min ago</span><p class="text-xs text-gray-400">"Dark mode secrets" went live</p></div>
+                    </div>
+                    <div class="timeline-item relative">
+                        <div class="timeline-dot absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-emerald-400 bg-gray-900"></div>
+                        <div class="ml-6"><span class="text-sm text-white font-medium">Comment received</span><span class="text-xs text-gray-500 ml-3">1 hour ago</span><p class="text-xs text-gray-400">Marcus on "Earnings update"</p></div>
+                    </div>
+                    <div class="timeline-item relative">
+                        <div class="timeline-dot absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-amber-400 bg-gray-900"></div>
+                        <div class="ml-6"><span class="text-sm text-white font-medium">Post edited</span><span class="text-xs text-gray-500 ml-3">3 hours ago</span><p class="text-xs text-gray-400">"Tailwind tips" updated</p></div>
+                    </div>
+                    <div class="timeline-item relative">
+                        <div class="timeline-dot absolute left-0 top-1 w-4 h-4 rounded-full border-2 border-purple-400 bg-gray-900"></div>
+                        <div class="ml-6"><span class="text-sm text-white font-medium">Earnings milestone</span><span class="text-xs text-gray-500 ml-3">yesterday</span><p class="text-xs text-gray-400">Crossed $10k this month</p></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- overlay for mobile sidebar -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<!-- minimal JS for greeting, datetime, sidebar toggle -->
+<script>
+    (function() {
+        // ---- dynamic greeting & date/time ----
+        function updateHeaderDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl) {
+                if (hours < 12) greetingEl.textContent = 'Good Morning';
+                else if (hours < 18) greetingEl.textContent = 'Good Afternoon';
+                else greetingEl.textContent = 'Good Evening';
+            }
+            const dateTimeEl = document.getElementById('currentDateTime');
+            if (dateTimeEl) {
+                const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                dateTimeEl.textContent = now.toLocaleDateString('en-US', options) + ' · ' + now.getFullYear();
+            }
+        }
+        updateHeaderDateTime();
+        setInterval(updateHeaderDateTime, 1000);
+
+        // ---- sidebar toggle (mobile) ----
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeBtn = document.getElementById('closeSidebarMobile');
+
+        function openSidebar() {
+            sidebar.classList.remove('sidebar-collapsed');
+            overlay.classList.remove('hidden');
+        }
+        function closeSidebar() {
+            sidebar.classList.add('sidebar-collapsed');
+            overlay.classList.add('hidden');
+        }
+
+        if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) {
+                sidebar.classList.remove('sidebar-collapsed');
+                if (overlay) overlay.classList.add('hidden');
+            }
+        });
+
+        if (window.innerWidth < 768) {
+            sidebar.classList.add('sidebar-collapsed');
+        } else {
+            sidebar.classList.remove('sidebar-collapsed');
+        }
+    })();
+</script>
+
+<!-- tiny style for line-clamp (not in tailwind by default) -->
+<style>
+    @keyframes slideIn {
+        from {
+            transform: translateY(-10px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .comment-item {
+        animation: slideIn 0.3s ease-out;
+    }
+
+    .reply-button {
+        transition: all 0.2s ease;
+    }
+
+    .reply-button:hover {
+        transform: translateX(2px);
+    }
+
+    #replyModal > div {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #customToast {
+        transition: transform 0.3s ease-in-out;
+    }
+</style>
+
+<script>
+    // Pass user data from backend
+    const currentUser = <%- JSON.stringify(user) %>;
+    
+    // Function to fetch recent comments from MongoDB
+    async function fetchRecentComments() {
+        try {
+            const response = await fetch('/recent-comments');
+            if (response.ok) {
+                const comments = await response.json();
+                renderRecentComments(comments);
+            } else {
+                console.error('Failed to fetch comments');
+                const container = document.getElementById('recentCommentsContainer');
+                if (container) {
+                    container.innerHTML = '<div class="text-center text-gray-400 py-8">Error loading comments</div>';
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching comments:', error);
+            const container = document.getElementById('recentCommentsContainer');
+            if (container) {
+                container.innerHTML = '<div class="text-center text-gray-400 py-8">Network error. Please refresh.</div>';
+            }
+        }
+    }
+    
+    // Function to render recent comments from MongoDB
+    function renderRecentComments(comments) {
+        const container = document.getElementById('recentCommentsContainer');
+        if (!container) return;
+        
+        if (!comments || comments.length === 0) {
+            container.innerHTML = '<div class="text-center text-gray-400 py-8">No comments yet</div>';
+            return;
+        }
+        
+        container.innerHTML = comments.map(comment => `
+            <div class="comment-item flex items-start space-x-3 border-b border-gray-800 pb-3" data-comment-id="${comment._id}">
+                <div class="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold">
+                    ${(comment.author || 'AN').substring(0, 2).toUpperCase()}
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center justify-between">
+                        <span class="comment-user text-sm font-medium text-white">${escapeHtml(comment.author || 'Anonymous')}</span>
+                        <span class="text-xs text-gray-500">${formatDate(comment.created_at)}</span>
+                    </div>
+                    <p class="comment-text text-xs text-gray-400 line-clamp-2">${escapeHtml(comment.content || comment.text || '')}</p>
+                    <div class="flex items-center space-x-3 mt-1">
+                        <button class="reply-button text-indigo-400 text-xs hover:underline" 
+                                data-comment-id="${comment._id}" 
+                                data-author="${escapeHtml(comment.author || 'Anonymous')}" 
+                                data-content="${escapeHtml(comment.content || comment.text || '').substring(0, 100).replace(/"/g, '&quot;')}">
+                            Reply
+                        </button>
+                        ${comment.approved === false ? 
+                            `<span class="text-xs text-amber-400">Pending</span>` : 
+                            `<span class="text-xs text-emerald-400">✓ Approved</span>`
+                        }
+                    </div>
+                </div>
+                <div class="replies-container"></div>
+            </div>
+        `).join('');
+        
+        // Attach reply button handlers
+        attachReplyHandlers();
+    }
+    
+    // Function to format date from MongoDB
+    function formatDate(date) {
+        if (!date) return 'Just now';
+        const d = new Date(date);
+        const now = new Date();
+        const diffMs = now - d;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+        
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins} min ago`;
+        if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+        if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+        return d.toLocaleDateString();
+    }
+    
+    // Function to escape HTML
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Function to post reply to backend
+    async function postReply(commentId, content) {
+        try {
+            const response = await fetch(`/comments/reply/${commentId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `content=${encodeURIComponent(content)}`
+            });
+            
+            if (response.ok) {
+                showToast('Reply posted successfully!');
+                return true;
+            } else {
+                const error = await response.text();
+                console.error('Reply error:', error);
+                showToast('Failed to post reply', 'error');
+                return false;
+            }
+        } catch (error) {
+            console.error('Error posting reply:', error);
+            showToast('Network error. Please try again.', 'error');
+            return false;
+        }
+    }
+    
+    // Reply Modal functionality
+    let currentReplyComment = null;
+    
+    function createReplyModal() {
+        const modal = document.createElement('div');
+        modal.id = 'replyModal';
+        modal.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4';
+        modal.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+        modal.style.backdropFilter = 'blur(4px)';
+        modal.innerHTML = `
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 shadow-2xl w-full max-w-md transform transition-all duration-300 scale-95 opacity-0">
+                <div class="flex items-center justify-between p-4 border-b border-gray-800">
+                    <h3 class="text-white font-semibold text-lg">Reply to Comment</h3>
+                    <button id="closeReplyModal" class="text-gray-400 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    <div class="mb-4 p-3 bg-gray-800 rounded-lg border border-gray-700">
+                        <p class="text-xs text-gray-400 mb-1">Replying to:</p>
+                        <p id="replyToComment" class="text-sm text-gray-300 italic">"Loading..."</p>
+                        <p id="replyToUser" class="text-xs text-indigo-400 mt-1"></p>
+                    </div>
+                    <textarea 
+                        id="replyMessage" 
+                        rows="4" 
+                        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors"
+                        placeholder="Write your reply..."
+                    ></textarea>
+                    <div class="flex justify-end space-x-3 mt-4">
+                        <button id="cancelReply" class="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors">
+                            Cancel
+                        </button>
+                        <button id="submitReply" class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors">
+                            Post Reply
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        return modal;
+    }
+    
+    function showReplyModal(commentId, author, content) {
+        let modal = document.getElementById('replyModal');
+        if (!modal) {
+            modal = createReplyModal();
+        }
+        
+        currentReplyComment = { id: commentId, author, content };
+        
+        const replyToCommentEl = document.getElementById('replyToComment');
+        const replyToUserEl = document.getElementById('replyToUser');
+        const replyMessage = document.getElementById('replyMessage');
+        
+        if (replyToCommentEl) replyToCommentEl.innerText = `"${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`;
+        if (replyToUserEl) replyToUserEl.innerText = `Replying to ${author}`;
+        if (replyMessage) replyMessage.value = '';
+        
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        
+        const modalContent = modal.querySelector('div:first-child');
+        setTimeout(() => {
+            modalContent.classList.remove('scale-95', 'opacity-0');
+            modalContent.classList.add('scale-100', 'opacity-100');
+            if (replyMessage) replyMessage.focus();
+        }, 10);
+        
+        // Attach event handlers
+        const closeBtn = document.getElementById('closeReplyModal');
+        const cancelBtn = document.getElementById('cancelReply');
+        const submitBtn = document.getElementById('submitReply');
+        
+        const hideModal = () => {
+            const modalContent = modal.querySelector('div:first-child');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+                currentReplyComment = null;
+            }, 300);
+        };
+        
+        const handleSubmit = async () => {
+            const replyText = replyMessage.value.trim();
+            if (!replyText) {
+                showToast('Please enter a reply message', 'error');
+                replyMessage.focus();
+                return;
+            }
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<svg class="animate-spin h-4 w-4 inline-block mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Sending...';
+            
+            const success = await postReply(currentReplyComment.id, replyText);
+            
+            if (success) {
+                hideModal();
+                // Refresh comments after reply
+                setTimeout(() => fetchRecentComments(), 500);
+            }
+            
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Post Reply';
+        };
+        
+        // Remove old listeners and add new ones
+        const newCloseBtn = closeBtn.cloneNode(true);
+        const newCancelBtn = cancelBtn.cloneNode(true);
+        const newSubmitBtn = submitBtn.cloneNode(true);
+        
+        if (closeBtn && closeBtn.parentNode) closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+        if (cancelBtn && cancelBtn.parentNode) cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+        if (submitBtn && submitBtn.parentNode) submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
+        
+        newCloseBtn.addEventListener('click', hideModal);
+        newCancelBtn.addEventListener('click', hideModal);
+        newSubmitBtn.addEventListener('click', handleSubmit);
+        
+        // Close on outside click
+        modal.onclick = (e) => {
+            if (e.target === modal) hideModal();
+        };
+        
+        // Close on Escape key
+        const escHandler = (e) => {
+            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                hideModal();
+                document.removeEventListener('keydown', escHandler);
+            }
+        };
+        document.addEventListener('keydown', escHandler);
+    }
+    
+    function attachReplyHandlers() {
+        document.querySelectorAll('.reply-button').forEach(button => {
+            // Remove existing listener to avoid duplicates
+            const newButton = button.cloneNode(true);
+            button.parentNode.replaceChild(newButton, button);
+            
+            newButton.addEventListener('click', function(e) {
+                e.preventDefault();
+                const commentId = this.getAttribute('data-comment-id');
+                const author = this.getAttribute('data-author');
+                const content = this.getAttribute('data-content');
+                if (commentId) {
+                    showReplyModal(commentId, author, content);
+                }
+            });
+        });
+    }
+    
+    function showToast(message, type = 'success') {
+        const existingToast = document.getElementById('customToast');
+        if (existingToast) existingToast.remove();
+        
+        const toast = document.createElement('div');
+        toast.id = 'customToast';
+        toast.className = 'fixed bottom-4 right-4 z-50 transform transition-all duration-300 translate-x-full';
+        toast.innerHTML = `
+            <div class="bg-gray-800 border ${type === 'success' ? 'border-green-500' : 'border-red-500'} rounded-lg shadow-xl p-4 min-w-[300px]">
+                <div class="flex items-center space-x-3">
+                    ${type === 'success' ? 
+                        '<svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>' :
+                        '<svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>'
+                    }
+                    <p class="text-sm text-white">${message}</p>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full');
+            toast.classList.add('translate-x-0');
+        }, 10);
+        
+        setTimeout(() => {
+            toast.classList.remove('translate-x-0');
+            toast.classList.add('translate-x-full');
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, 300);
+        }, 3000);
+    }
+    
+    // Load recent comments on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        fetchRecentComments();
+        
+        // Refresh comments every 30 seconds
+        setInterval(fetchRecentComments, 30000);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Library · dashly</title>
+    <!-- Tailwind via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Heroicons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/heroicons@2.2.0/css/heroicons.min.css">
+    <style>
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) { .sidebar-collapsed { transform: translateX(0); } }
+        /* smooth transitions */
+        .media-item { transition: all 0.2s ease; }
+        .overlay { transition: opacity 0.2s ease; }
+        /* modal background */
+        .modal-open { overflow: hidden; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-200 antialiased font-sans">
+
+<!-- main container with sidebar + content (exact dashboard layout) -->
+<div class="flex min-h-screen relative">
+
+    <!-- SIDEBAR (identical) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-64 bg-gray-900 border-r border-gray-800 flex flex-col transform transition-transform duration-200 ease-in-out md:translate-x-0 sidebar-collapsed" aria-label="sidebar">
+        <div class="flex items-center justify-between h-16 px-4 border-b border-gray-800">
+            <span class="text-xl font-bold text-white tracking-tight">dash<span class="text-indigo-400">ly</span></span>
+            <button id="closeSidebarMobile" class="md:hidden text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <nav class="flex-1 px-2 py-6 space-y-1">
+            <a href="#" class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-all group">
+                <svg class="w-5 h-5 mr-3 text-gray-500 group-hover:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                Dashboard
+            </a>
+            <a href="#" class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-all group">
+                <svg class="w-5 h-5 mr-3 text-gray-500 group-hover:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" /></svg>
+                Posts
+            </a>
+            <a href="#" class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-all group">
+                <svg class="w-5 h-5 mr-3 text-gray-500 group-hover:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                Comments
+            </a>
+            <a href="#" class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-all group">
+                <svg class="w-5 h-5 mr-3 text-gray-500 group-hover:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                Earnings
+            </a>
+            <a href="#" class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg bg-gray-800 text-white transition-all group">
+                <svg class="w-5 h-5 mr-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                Media
+            </a>
+        </nav>
+        <div class="border-t border-gray-800 p-4">
+            <div class="flex items-center text-sm text-gray-400"><span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>v2.1.0</div>
+        </div>
+    </aside>
+
+    <!-- main content area -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- TOP NAVBAR (identical) -->
+        <header class="bg-gray-900 border-b border-gray-800 sticky top-0 z-20">
+            <div class="flex items-center justify-between h-16 px-4 md:px-6">
+                <div class="flex items-center space-x-3 md:space-x-4">
+                    <button id="menuToggle" class="md:hidden text-gray-300 hover:text-white focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    </button>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
+                        <span id="greeting" class="text-sm font-medium text-white">Good Evening</span>
+                        <span id="currentDateTime" class="text-xs text-gray-400 font-mono">loading...</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-sm hidden sm:inline-block text-gray-300">Alex Rivera</span>
+                    <div class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold shadow-lg ring-2 ring-gray-800">AR</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN MEDIA LIBRARY CONTENT -->
+        <main class="p-4 md:p-6 space-y-6">
+
+            <!-- Header + upload + view toggle + search -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Media Library</h1>
+                    <p class="text-sm text-gray-400 mt-1">Manage your images and files</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="uploadBtn" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Upload
+                    </button>
+                    <div class="flex bg-gray-800 border border-gray-700 rounded-xl p-1">
+                        <button id="gridViewBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg></button>
+                        <button id="listViewBtn" class="px-3 py-1.5 rounded-lg text-gray-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+                    </div>
+                    <div class="relative min-w-[200px]">
+                        <input type="text" id="searchMedia" placeholder="Search files..." class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
+                        <svg class="absolute left-3 top-3 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="flex flex-wrap items-center gap-3">
+                <select id="typeFilter" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none">
+                    <option value="all">All Media</option>
+                    <option value="image">Images</option>
+                    <option value="video">Videos</option>
+                </select>
+                <select id="sortFilter" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none">
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                </select>
+            </div>
+
+            <!-- Bulk action bar (hidden by default) -->
+            <div id="bulkBar" class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex items-center justify-between hidden">
+                <div class="flex items-center space-x-3">
+                    <span class="text-sm text-gray-300"><span id="selectedCount">0</span> selected</span>
+                </div>
+                <div class="flex gap-2">
+                    <button id="bulkDelete" class="px-3 py-1.5 rounded-lg bg-gray-800 text-sm text-rose-400 hover:bg-gray-700 transition">Delete</button>
+                    <button id="bulkDownload" class="px-3 py-1.5 rounded-lg bg-gray-800 text-sm text-indigo-400 hover:bg-gray-700 transition">Download</button>
+                    <button id="clearSelection" class="px-3 py-1.5 rounded-lg bg-gray-800 text-sm text-gray-400 hover:bg-gray-700 transition">Clear</button>
+                </div>
+            </div>
+
+            <!-- Drag & drop upload area (simplified) -->
+            <div id="uploadArea" class="border-2 border-dashed border-gray-700 rounded-2xl p-8 text-center hover:border-indigo-500/50 transition hidden">
+                <svg class="w-12 h-12 mx-auto text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                <p class="text-gray-400">Drag & drop files here or <span class="text-indigo-400 cursor-pointer">browse</span></p>
+            </div>
+
+            <!-- Media grid / list container -->
+            <div id="mediaContainer" class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+                <!-- JS will inject based on view mode -->
+            </div>
+
+            <!-- Empty state (hidden by default) -->
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 px-4 bg-gray-900/40 border border-gray-800 rounded-2xl">
+                <svg class="w-16 h-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <p class="text-gray-400 text-lg">No media uploaded yet</p>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal overlay (hidden by default) -->
+<div id="modalOverlay" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-start">
+                <h3 class="text-xl font-semibold text-white" id="modalFileName">image.jpg</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <div class="mt-4 bg-gray-800 rounded-xl overflow-hidden">
+                <img id="modalImage" src="https://picsum.photos/800/600?grayscale&random=1" alt="" class="w-full h-auto">
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+                <div><span class="text-gray-400">File name:</span> <span id="modalDetailName" class="text-white ml-2">image.jpg</span></div>
+                <div><span class="text-gray-400">Size:</span> <span id="modalSize" class="text-white ml-2">245 KB</span></div>
+                <div><span class="text-gray-400">Uploaded:</span> <span id="modalDate" class="text-white ml-2">2025-03-19</span></div>
+                <div><span class="text-gray-400">Dimensions:</span> <span id="modalDimensions" class="text-white ml-2">1200 x 800</span></div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button class="px-4 py-2 bg-rose-600/20 text-rose-400 rounded-lg hover:bg-rose-600/30 transition">Delete</button>
+                <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition ml-auto">Download</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- overlay for mobile sidebar -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<!-- JavaScript -->
+<script>
+    (function() {
+        // --- 1. greeting / date / sidebar (identical) ---
+        function updateHeaderDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl) {
+                if (hours < 12) greetingEl.textContent = 'Good Morning';
+                else if (hours < 18) greetingEl.textContent = 'Good Afternoon';
+                else greetingEl.textContent = 'Good Evening';
+            }
+            const dateTimeEl = document.getElementById('currentDateTime');
+            if (dateTimeEl) {
+                const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                dateTimeEl.textContent = now.toLocaleDateString('en-US', options) + ' · ' + now.getFullYear();
+            }
+        }
+        updateHeaderDateTime();
+        setInterval(updateHeaderDateTime, 1000);
+
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeBtn = document.getElementById('closeSidebarMobile');
+        function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+        function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        });
+        if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+        // --- 2. MOCK MEDIA DATA (realistic) ---
+        const mediaItems = [
+            { id: 1, name: 'mountain-view.jpg', type: 'image', size: '1.2 MB', dimensions: '1920x1080', date: '2025-03-18', url: 'https://picsum.photos/400/400?grayscale&random=1' },
+            { id: 2, name: 'dashboard-preview.png', type: 'image', size: '845 KB', dimensions: '1200x800', date: '2025-03-17', url: 'https://picsum.photos/400/400?grayscale&random=2' },
+            { id: 3, name: 'team-photo.jpg', type: 'image', size: '2.1 MB', dimensions: '2048x1365', date: '2025-03-16', url: 'https://picsum.photos/400/400?grayscale&random=3' },
+            { id: 4, name: 'product-shot.png', type: 'image', size: '560 KB', dimensions: '800x600', date: '2025-03-15', url: 'https://picsum.photos/400/400?grayscale&random=4' },
+            { id: 5, name: 'video-preview.mp4', type: 'video', size: '4.8 MB', dimensions: '1280x720', date: '2025-03-14', url: 'https://picsum.photos/400/400?grayscale&random=5' },
+            { id: 6, name: 'banner-design.jpg', type: 'image', size: '3.3 MB', dimensions: '2500x1000', date: '2025-03-13', url: 'https://picsum.photos/400/400?grayscale&random=6' },
+            { id: 7, name: 'icon-set.png', type: 'image', size: '420 KB', dimensions: '512x512', date: '2025-03-12', url: 'https://picsum.photos/400/400?grayscale&random=7' },
+            { id: 8, name: 'presentation.mp4', type: 'video', size: '12 MB', dimensions: '1920x1080', date: '2025-03-11', url: 'https://picsum.photos/400/400?grayscale&random=8' },
+        ];
+
+        let viewMode = 'grid'; // 'grid' or 'list'
+        let typeFilter = 'all';
+        let sortFilter = 'newest';
+        let searchTerm = '';
+        let selectedIds = new Set();
+
+        const mediaContainer = document.getElementById('mediaContainer');
+        const emptyState = document.getElementById('emptyState');
+        const uploadArea = document.getElementById('uploadArea');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const gridViewBtn = document.getElementById('gridViewBtn');
+        const listViewBtn = document.getElementById('listViewBtn');
+        const typeFilterEl = document.getElementById('typeFilter');
+        const sortFilterEl = document.getElementById('sortFilter');
+        const searchMedia = document.getElementById('searchMedia');
+        const bulkBar = document.getElementById('bulkBar');
+        const selectedCountSpan = document.getElementById('selectedCount');
+        const bulkDelete = document.getElementById('bulkDelete');
+        const bulkDownload = document.getElementById('bulkDownload');
+        const clearSelection = document.getElementById('clearSelection');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const closeModal = document.getElementById('closeModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalFileName = document.getElementById('modalFileName');
+        const modalDetailName = document.getElementById('modalDetailName');
+        const modalSize = document.getElementById('modalSize');
+        const modalDate = document.getElementById('modalDate');
+        const modalDimensions = document.getElementById('modalDimensions');
+
+        // Filter & sort
+        function getFilteredMedia() {
+            let filtered = mediaItems.filter(m => {
+                if (typeFilter !== 'all' && m.type !== typeFilter) return false;
+                if (searchTerm && !m.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+                return true;
+            });
+            // sort
+            filtered.sort((a, b) => {
+                if (sortFilter === 'newest') return new Date(b.date) - new Date(a.date);
+                else return new Date(a.date) - new Date(b.date);
+            });
+            return filtered;
+        }
+
+        function renderMedia() {
+            const items = getFilteredMedia();
+            if (items.length === 0) {
+                mediaContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            let html = '';
+            if (viewMode === 'grid') {
+                html = '<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">';
+                items.forEach(item => {
+                    const isSelected = selectedIds.has(item.id);
+                    const selectedClass = isSelected ? 'ring-2 ring-indigo-500 border-indigo-500' : 'border-gray-800';
+                    html += `<div class="media-item group relative aspect-square bg-gray-800 border ${selectedClass} rounded-xl overflow-hidden hover:bg-gray-700/50 transition" data-id="${item.id}">
+                        <input type="checkbox" class="media-checkbox absolute top-2 left-2 z-10 w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-600" ${isSelected ? 'checked' : ''} data-id="${item.id}">
+                        <img src="${item.url}" alt="${item.name}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
+                            <button class="view-btn text-white bg-gray-900/80 p-2 rounded-full hover:bg-indigo-600/80" data-id="${item.id}"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>
+                            <button class="edit-btn text-white bg-gray-900/80 p-2 rounded-full hover:bg-indigo-600/80"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                            <button class="delete-btn text-white bg-gray-900/80 p-2 rounded-full hover:bg-rose-600/80"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                        </div>
+                        <div class="absolute bottom-1 left-1 right-1 text-xs text-white bg-black/60 px-1 py-0.5 truncate rounded">${item.name}</div>
+                    </div>`;
+                });
+                html += '</div>';
+            } else {
+                // list view
+                html = '<div class="space-y-2">';
+                items.forEach(item => {
+                    const isSelected = selectedIds.has(item.id);
+                    const selectedClass = isSelected ? 'ring-2 ring-indigo-500 border-indigo-500' : 'border-gray-800';
+                    html += `<div class="flex items-center gap-4 p-3 bg-gray-900 border ${selectedClass} rounded-xl hover:bg-gray-800/50 transition" data-id="${item.id}">
+                        <input type="checkbox" class="media-checkbox w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-600" ${isSelected ? 'checked' : ''} data-id="${item.id}">
+                        <div class="w-12 h-12 bg-gray-800 rounded-lg overflow-hidden"><img src="${item.url}" class="w-full h-full object-cover"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-white font-medium truncate">${item.name}</div>
+                            <div class="text-xs text-gray-400">${item.size} · ${item.date}</div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="view-btn text-indigo-400 hover:text-indigo-300" data-id="${item.id}">View</button>
+                            <button class="edit-btn text-gray-400 hover:text-white">Edit</button>
+                            <button class="delete-btn text-rose-400 hover:text-rose-300">Delete</button>
+                        </div>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+            mediaContainer.innerHTML = html;
+
+            // Attach checkbox events
+            document.querySelectorAll('.media-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const id = parseInt(e.target.dataset.id);
+                    if (e.target.checked) selectedIds.add(id);
+                    else selectedIds.delete(id);
+                    updateBulkBar();
+                    renderMedia(); // re-render to update border rings
+                });
+            });
+
+            // View button (open modal)
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(e.target.closest('[data-id]')?.dataset.id || e.target.dataset.id);
+                    const item = mediaItems.find(m => m.id === id);
+                    if (item) {
+                        modalImage.src = item.url;
+                        modalFileName.textContent = item.name;
+                        modalDetailName.textContent = item.name;
+                        modalSize.textContent = item.size;
+                        modalDate.textContent = item.date;
+                        modalDimensions.textContent = item.dimensions || '—';
+                        modalOverlay.classList.remove('hidden');
+                        document.body.classList.add('modal-open');
+                    }
+                });
+            });
+
+            // Delete buttons (dummy)
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (confirm('Delete this item?')) {
+                        const id = parseInt(e.target.closest('[data-id]')?.dataset.id || e.target.dataset.id);
+                        // In real app would remove from array, for demo just remove from DOM and selected
+                        const index = mediaItems.findIndex(m => m.id === id);
+                        if (index !== -1) mediaItems.splice(index, 1);
+                        selectedIds.delete(id);
+                        renderMedia();
+                    }
+                });
+            });
+        }
+
+        function updateBulkBar() {
+            const count = selectedIds.size;
+            if (count > 0) {
+                bulkBar.classList.remove('hidden');
+                selectedCountSpan.textContent = count;
+            } else {
+                bulkBar.classList.add('hidden');
+            }
+        }
+
+        // Event listeners
+        gridViewBtn.addEventListener('click', () => {
+            viewMode = 'grid';
+            gridViewBtn.classList.add('bg-indigo-600/20', 'text-indigo-400');
+            listViewBtn.classList.remove('bg-indigo-600/20', 'text-indigo-400');
+            renderMedia();
+        });
+        listViewBtn.addEventListener('click', () => {
+            viewMode = 'list';
+            listViewBtn.classList.add('bg-indigo-600/20', 'text-indigo-400');
+            gridViewBtn.classList.remove('bg-indigo-600/20', 'text-indigo-400');
+            renderMedia();
+        });
+
+        typeFilterEl.addEventListener('change', (e) => { typeFilter = e.target.value; renderMedia(); });
+        sortFilterEl.addEventListener('change', (e) => { sortFilter = e.target.value; renderMedia(); });
+        searchMedia.addEventListener('input', (e) => { searchTerm = e.target.value; renderMedia(); });
+
+        // Upload button toggles dashed area
+        uploadBtn.addEventListener('click', () => {
+            uploadArea.classList.toggle('hidden');
+        });
+
+        // Bulk actions
+        clearSelection.addEventListener('click', () => {
+            selectedIds.clear();
+            renderMedia();
+            updateBulkBar();
+        });
+        bulkDelete.addEventListener('click', () => {
+            if (selectedIds.size === 0) return;
+            if (confirm(`Delete ${selectedIds.size} item(s)?`)) {
+                // Remove from mediaItems
+                selectedIds.forEach(id => {
+                    const index = mediaItems.findIndex(m => m.id === id);
+                    if (index !== -1) mediaItems.splice(index, 1);
+                });
+                selectedIds.clear();
+                renderMedia();
+            }
+        });
+        bulkDownload.addEventListener('click', () => {
+            alert(`Downloading ${selectedIds.size} item(s) (demo)`);
+        });
+
+        // Modal close
+        closeModal.addEventListener('click', () => {
+            modalOverlay.classList.add('hidden');
+            document.body.classList.remove('modal-open');
+        });
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.add('hidden');
+                document.body.classList.remove('modal-open');
+            }
+        });
+
+        // Initial render
+        renderMedia();
+        updateBulkBar();
+    })();
+</script>
+</body>
+</html>

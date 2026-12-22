@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dashly — sign in</title>
+  <!-- Tailwind CSS via CDN + basic ring/transition utilities are included -->
+  <script src="/assets/js/tailwind.js"></script>
+  <!-- Minimal inline style for optional icon consistency (no external icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body class="bg-gray-950 antialiased flex items-center justify-center min-h-screen p-4 m-0 font-sans">
+
+  <!-- login card – strict bg-gray-900 border border-gray-800 rounded-2xl -->
+  <div class="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-xl">
+    
+    <!-- header: app name + title + subtitle -->
+    <div class="mb-8">
+        <span class="text-xl font-bold text-white tracking-tight">Toon<span class="text-indigo-400">Stream</span></span>
+      <h1 class="text-white text-2xl font-bold mt-4">Sign in</h1>
+      <p class="text-gray-400 text-sm mt-1">Access your dashboard</p>
+    </div>
+
+    <!-- login form (no novalidate – we prevent default & redirect) -->
+    <form method="POST" action="/login" class="space-y-6">
+      
+      <!-- email / username field with left icon -->
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Email or username</label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <i class="fas fa-envelope text-gray-500 text-sm"></i>
+          </div>
+          <input 
+            type="text" 
+            name="username" 
+            placeholder="name@email.com" 
+            class="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-lg py-2.5 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition"
+          >
+        </div>
+      </div>
+
+      <!-- password field with left icon + show/hide toggle (right) -->
+      <div>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Password</label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <i class="fas fa-lock text-gray-500 text-sm"></i>
+          </div>
+          <input 
+            type="password" 
+            name="password"
+            id="passwordInput"
+            placeholder="••••••••" 
+            class="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-lg py-2.5 pl-10 pr-12 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition"
+          >
+          <!-- show/hide toggle (simple eye icon, works with JS) -->
+          <button 
+            type="button" 
+            id="togglePassword"
+            class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-indigo-400 transition"
+          >
+            <i class="fas fa-eye" id="toggleIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- options row: remember me + forgot password -->
+      <div class="flex items-center justify-between">
+        <!-- minimal styled checkbox "remember me" -->
+        <label class="flex items-center text-sm text-gray-300 cursor-pointer">
+          <input type="checkbox" name="remember" value="1" class="w-4 h-4 bg-gray-800 border border-gray-700 rounded text-indigo-600 focus:ring-indigo-500/50 focus:ring-2 focus:ring-offset-0 focus:ring-offset-gray-900 checked:bg-indigo-600 transition">
+          <span class="ml-2">Remember me</span>
+        </label>
+        <a href="#" class="text-sm text-indigo-400 hover:text-indigo-300 transition">Forgot password?</a>
+      </div>
+
+      <!-- full width login button -->
+      <button 
+        type="submit" 
+        class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg transition-colors duration-200"
+      >
+        Sign in
+      </button>
+      <div id="toast" 
+          class="fixed top-5 right-5 z-50 hidden bg-gradient-to-r from-red-500 to-red-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 min-w-[280px]">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span class="flex-1" id="toastMessage">Invalid username or password</span>
+          <button onclick="hideToast()" class="ml-2 hover:bg-white/20 rounded-lg p-1 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+          </button>
+      </div>
+      <!-- footer: sign up link (no glow, simple) -->
+      <!-- <p class="text-sm text-gray-400 text-center mt-6">
+        Don't have an account? 
+        <a href="#" class="text-indigo-400 hover:text-indigo-300 font-medium transition">Sign up</a>
+      </p> -->
+    </form>
+  </div>
+
+  <!-- Minimal JavaScript: password toggle + form redirect -->
+  <script>
+    (function() {
+      // Toggle password visibility with eye icon swap
+      const toggleBtn = document.getElementById('togglePassword');
+      const passwordInput = document.getElementById('passwordInput');
+      const toggleIcon = document.getElementById('toggleIcon');
+
+      if (toggleBtn && passwordInput && toggleIcon) {
+        toggleBtn.addEventListener('click', function() {
+          // toggle type
+          const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+          passwordInput.setAttribute('type', type);
+
+          // swap eye / eye-slash (minimal, stays in indigo/grey palette)
+          if (type === 'password') {
+            toggleIcon.classList.remove('fa-eye-slash');
+            toggleIcon.classList.add('fa-eye');
+          } else {
+            toggleIcon.classList.remove('fa-eye');
+            toggleIcon.classList.add('fa-eye-slash');
+          }
+        });
+      }
+      // Form submit: prevent default, redirect to dashboard.html
+      // const loginForm = document.getElementById('loginForm');
+      // if (loginForm) {
+      //   loginForm.addEventListener('submit', function(event) {
+      //     event.preventDefault();   // no page reload
+      //     window.location.href = 'dashboard.html';  // redirect as required
+      //   });
+      // }
+    })();
+  </script>
+<script>
+function showToast(message, isError = true) {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+
+    toastMessage.textContent = message;
+    toast.classList.remove('hidden');
+}
+
+function hideToast() {
+    document.getElementById('toast').classList.add('hidden');
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "invalid") {
+        showToast("Invalid username or password");
+    }
+});
+</script>
+  <!-- tiny extra: ensure focus rings are visible and no leftover gradients -->
+  <style>
+    /* optional very small tweak to match dark theme perfectly (no extra glow) */
+    input:-webkit-autofill,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 100px #1f2937 inset !important; /* bg-gray-800 approx */
+      -webkit-text-fill-color: #fff !important;
+      border: 1px solid #374151; /* gray-700 */
+      caret-color: white;
+    }
+    /* remove any default browser spin / extra style */
+    *:focus {
+      outline: none;
+    }
+  </style>
+</body>
+</html>

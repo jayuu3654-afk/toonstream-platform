@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("./components/common") %>
+<style>
+    .sidebar-collapsed {
+        transform: translateX(-100%);
+    }
+    @media (min-width: 768px) {
+        .sidebar-collapsed {
+            transform: translateX(0);
+        }
+    }
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    .status-enabled {
+        background-color: rgba(34, 197, 94, 0.15);
+        color: #4ade80;
+        border: 1px solid #166534;
+    }
+    .status-disabled {
+        background-color: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid #7f1d1d;
+    }
+    .status-default {
+        background-color: rgba(96, 165, 250, 0.15);
+        color: #60a5fa;
+        border: 1px solid #1e3a5f;
+    }
+    .notice-poster {
+        width: 40px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #111827;
+        flex-shrink: 0;
+    }
+    .notice-poster-placeholder {
+        width: 40px;
+        height: 56px;
+        border-radius: 4px;
+        background: #1f2937;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4b5563;
+        font-size: 0.6rem;
+        flex-shrink: 0;
+        border: 1px dashed #374151;
+    }
+</style>
+
+<main class="p-4 md:p-6">
+    <!-- Header -->
+    <div class="mb-6 flex flex-wrap justify-between items-start gap-4">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Player Notices</h1>
+            <p class="text-gray-400 text-sm mt-1">Manage notices shown on the player</p>
+        </div>
+        <a href="/edit/notice/new" 
+           class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-medium flex items-center gap-2 shadow-lg transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            New Notice
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+            <div class="text-3xl font-bold text-white" id="totalNotices">0</div>
+            <div class="text-sm text-gray-400">Total Notices</div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+            <div class="text-3xl font-bold text-green-400" id="enabledNotices">0</div>
+            <div class="text-sm text-gray-400">Enabled</div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+            <div class="text-3xl font-bold text-red-400" id="disabledNotices">0</div>
+            <div class="text-sm text-gray-400">Disabled</div>
+        </div>
+    </div>
+
+    <!-- Filters & Bulk -->
+    <div class="flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm">
+                <option value="">Bulk actions</option>
+                <option value="delete">Delete selected</option>
+            </select>
+            <select id="typeFilterSelect" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm">
+                <option value="">All Types</option>
+                <option value="movie">Movies</option>
+                <option value="series">Series</option>
+                <option value="default">Default</option>
+            </select>
+            <select id="enabledFilterSelect" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm">
+                <option value="">All Status</option>
+                <option value="true">Enabled</option>
+                <option value="false">Disabled</option>
+            </select>
+            <button id="applyBulkBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition">Apply</button>
+        </div>
+        <div class="relative w-full lg:w-64">
+            <input type="text" id="searchInput" placeholder="Search by title or ID..." class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
+            <svg class="absolute left-3 top-3 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- Table + Mobile -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-x-auto">
+        <table class="w-full text-sm hidden md:table">
+            <thead class="border-b border-gray-800 text-gray-400">
+                <tr>
+                    <th class="p-4 w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600"></th>
+                    <th class="p-4 text-left">Notice</th>
+                    <th class="p-4 text-left">Type</th>
+                    <th class="p-4 text-left">Status</th>
+                    <th class="p-4 text-left">Last updated</th>
+                    <th class="p-4 text-left">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="noticesTableBody"></tbody>
+        </table>
+        <div id="mobileNoticesList" class="block md:hidden p-2 space-y-3"></div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex items-center justify-between pt-6">
+        <div class="text-sm text-gray-400">Showing <span id="showingStart">1</span>–<span id="showingEnd">10</span> of <span id="totalItems">0</span></div>
+        <div class="flex gap-2">
+            <button id="prevPage" class="px-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-indigo-400 hover:bg-gray-800 disabled:opacity-40 transition">Previous</button>
+            <button id="nextPage" class="px-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-indigo-400 hover:bg-gray-800 disabled:opacity-40 transition">Next</button>
+        </div>
+    </div>
+
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-16 px-4 bg-gray-900/40 border border-gray-800 rounded-2xl mt-6">
+        <svg class="w-16 h-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <p class="text-gray-400 text-lg">No notices found</p>
+    </div>
+</main>
+
+<!-- Sidebar overlay (mobile) -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+
+<script>
+    // ======================== API CONFIGURATION ========================
+    const API_BASE = '/player-notices';
+    const AUTH_TOKEN = localStorage.getItem('authToken') || '';
+
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+        const url = `${API_BASE}${endpoint}`;
+        const headers = { 'Content-Type': 'application/json' };
+        if (AUTH_TOKEN) headers['Authorization'] = `Bearer ${AUTH_TOKEN}`;
+        const config = { method, headers, credentials: "include" };
+        if (body) config.body = JSON.stringify(body);
+        const response = await fetch(url, config);
+        const json = await response.json();
+        if (!response.ok) {
+            throw new Error(json.error || json.message || 'Request failed');
+        }
+        return json;
+    }
+
+    // ======================== GLOBAL STATE ========================
+    let currentPage = 1,
+        totalPages = 1,
+        totalItems = 0,
+        currentSearch = '',
+        currentTypeFilter = '',
+        currentEnabledFilter = '';
+    let selectedIds = new Set();
+
+    // DOM elements
+    const tableBody = document.getElementById('noticesTableBody');
+    const mobileList = document.getElementById('mobileNoticesList');
+    const emptyStateDiv = document.getElementById('emptyState');
+    const selectAllChk = document.getElementById('selectAllCheckbox');
+    const applyBulk = document.getElementById('applyBulkBtn');
+    const bulkAction = document.getElementById('bulkActionSelect');
+    const typeFilter = document.getElementById('typeFilterSelect');
+    const enabledFilter = document.getElementById('enabledFilterSelect');
+    const searchInput = document.getElementById('searchInput');
+    const prevBtn = document.getElementById('prevPage');
+    const nextBtn = document.getElementById('nextPage');
+    const showingStartSpan = document.getElementById('showingStart');
+    const showingEndSpan = document.getElementById('showingEnd');
+    const totalItemsSpan = document.getElementById('totalItems');
+    const totalNoticesStat = document.getElementById('totalNotices');
+    const enabledNoticesStat = document.getElementById('enabledNotices');
+    const disabledNoticesStat = document.getElementById('disabledNotices');
+
+    // Helpers
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+
+    function formatDate(dateStr) { if (!dateStr) return '—'; const d = new Date(dateStr); const diff = Date.now() - d.getTime(); const mins = Math.floor(diff /
+            60000); if (mins < 60) return `${mins}m ago`; if (mins < 1440) return `${Math.floor(mins/60)}h ago`; return d.toLocaleDateString(); }
+
+    function showToast(msg, type = 'success') {
+        Toastify({ text: msg, duration: 2700, gravity: 'bottom', style: { background: type === 'error' ? '#b91c1c' : '#0f7b3a',
+                borderRadius: '12px' } }).showToast();
+    }
+
+    function getTypeLabel(type) {
+        if (type === 'movie') return '🎬 Movie';
+        if (type === 'series') return '📺 Series';
+        if (type === 'default') return '📢 Default';
+        return '—';
+    }
+
+    function getTypeClass(type) {
+        if (type === 'movie') return 'text-blue-400';
+        if (type === 'series') return 'text-purple-400';
+        if (type === 'default') return 'text-sky-400';
+        return 'text-gray-400';
+    }
+
+    // ======================== FETCH STATS ========================
+    async function fetchStats() {
+        try {
+            const allRes = await apiRequest('?limit=1000');
+            const allData = allRes.data || [];
+            const enabled = allData.filter(n => n.enabled === true).length;
+            const disabled = allData.filter(n => n.enabled === false).length;
+            totalNoticesStat.innerText = allRes.total || 0;
+            enabledNoticesStat.innerText = enabled;
+            disabledNoticesStat.innerText = disabled;
+        } catch (err) { console.warn(err); }
+    }
+
+    // ======================== FETCH NOTICES ========================
+    async function fetchNotices(page = 1, search = '', type = '', enabled = '') {
+        try {
+            let url = `?page=${page}&limit=10`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+            if (type) url += `&type=${encodeURIComponent(type)}`;
+            if (enabled !== '') url += `&enabled=${enabled}`;
+
+            const result = await apiRequest(url, 'GET');
+            if (result.success) {
+                const data = result.data || [];
+                totalItems = result.total || 0;
+                totalPages = Math.ceil(totalItems / 10);
+                currentPage = result.page || page;
+                renderNotices(data);
+                updatePaginationUI();
+                fetchStats();
+                clearSelections();
+            } else throw new Error('Failed to load notices');
+        } catch (err) {
+            console.error(err);
+            tableBody.innerHTML =
+                `<tr><td colspan="6" class="text-center py-10 text-red-400">⚠️ API Error: ${err.message}<br>Make sure your backend is running at ${API_BASE}</td></tr>`;
+            mobileList.innerHTML = '';
+            emptyStateDiv?.classList.remove('hidden');
+            showToast(err.message, 'error');
+        }
+    }
+
+    function renderNotices(notices) {
+        if (!notices.length) {
+            emptyStateDiv?.classList.remove('hidden');
+            tableBody.innerHTML = '';
+            mobileList.innerHTML = '';
+            showingStartSpan.textContent = '0';
+            showingEndSpan.textContent = '0';
+            totalItemsSpan.textContent = totalItems;
+            return;
+        }
+        emptyStateDiv?.classList.add('hidden');
+        const start = (currentPage - 1) * 10 + 1;
+        const end = Math.min(start + notices.length - 1, totalItems);
+        showingStartSpan.textContent = start;
+        showingEndSpan.textContent = end;
+        totalItemsSpan.textContent = totalItems;
+
+        let desktopRows = '',
+            mobileCards = '';
+        notices.forEach(notice => {
+            const isChecked = selectedIds.has(notice._id) ? 'checked' : '';
+            const statusClass = notice.enabled ? 'status-enabled' : 'status-disabled';
+            const statusLabel = notice.enabled ?
+                `<span class="flex items-center gap-1.5 text-xs text-green-400">● Enabled</span>` :
+                `<span class="flex items-center gap-1.5 text-xs text-red-400">● Disabled</span>`;
+
+            const typeLabel = getTypeLabel(notice.type);
+            const typeClass = getTypeClass(notice.type);
+
+            const posterHtml = notice.poster ?
+                `<img src="${notice.poster}" alt="${escapeHtml(notice.title)}" class="notice-poster" loading="lazy" onerror="this.style.display='none'">` :
+                `<div class="notice-poster-placeholder">${notice.type === 'default' ? '📢' : '🎬'}</div>`;
+
+            const titleDisplay = notice.type === 'default' ?
+                `<span class="font-medium text-white">Default Notice</span>` :
+                `<span class="font-medium text-white">${escapeHtml(notice.title)}</span>`;
+
+            desktopRows += `
+                <tr class="border-b border-gray-800 hover:bg-gray-800/40" data-id="${notice._id}">
+                    <td class="p-4"><input type="checkbox" class="notice-checkbox" data-id="${notice._id}" ${isChecked}></td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            ${posterHtml}
+                            <div class="flex flex-col">
+                                ${titleDisplay}
+                                <span class="text-xs text-gray-500 font-mono truncate max-w-[140px]">ID: ${escapeHtml(notice.id)}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4"><span class="${typeClass} text-sm">${typeLabel}</span></td>
+                    <td class="p-4"><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+                    <td class="p-4 text-gray-400 text-xs">${formatDate(notice.updated_at || notice.created_at)}</td>
+                    <td class="p-4">
+                        <div class="flex gap-2">
+                            <a href="/edit/player-notices/${notice._id}" class="px-3 py-1.5 text-xs bg-gray-800 rounded-lg text-indigo-400 hover:bg-gray-700 transition">Edit</a>
+                            <button class="delete-notice-btn px-3 py-1.5 text-xs bg-gray-800 rounded-lg text-rose-400 hover:bg-gray-700 transition" data-id="${notice._id}">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            mobileCards += `
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                    <div class="flex items-start gap-3">
+                        <input type="checkbox" class="notice-checkbox mt-1" data-id="${notice._id}" ${isChecked}>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start">
+                                <div class="flex items-center gap-2">
+                                    ${posterHtml}
+                                    <div>
+                                        ${titleDisplay}
+                                        <div class="text-xs text-gray-400 font-mono">${escapeHtml(notice.id)}</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <a href="/edit/player-notices/${notice._id}" class="text-xs text-indigo-400 hover:underline">Edit</a>
+                                    <button class="delete-notice-btn text-xs text-rose-400 hover:underline" data-id="${notice._id}">Delete</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
+                                <span class="${typeClass}">${typeLabel}</span>
+                                <span class="status-badge ${statusClass}">${notice.enabled ? '● Enabled' : '● Disabled'}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        tableBody.innerHTML = desktopRows;
+        mobileList.innerHTML = mobileCards;
+        attachDynamicEvents();
+        attachCheckboxSync();
+        updateSelectAllState();
+    }
+
+    function attachDynamicEvents() {
+        document.querySelectorAll('.delete-notice-btn').forEach(btn => {
+            btn.onclick = () => deleteNotice(btn.dataset.id);
+        });
+    }
+
+    function attachCheckboxSync() {
+        document.querySelectorAll('.notice-checkbox').forEach(cb => {
+            cb.onchange = (e) => {
+                const id = e.target.dataset.id;
+                if (e.target.checked) selectedIds.add(id);
+                else selectedIds.delete(id);
+                updateSelectAllState();
+            };
+        });
+    }
+
+    function updateSelectAllState() {
+        const allCbs = document.querySelectorAll('.notice-checkbox');
+        if (selectAllChk) {
+            selectAllChk.checked = allCbs.length > 0 && allCbs.length === document.querySelectorAll(
+                '.notice-checkbox:checked').length;
+        }
+    }
+
+    function clearSelections() { selectedIds.clear();
+        document.querySelectorAll('.notice-checkbox').forEach(cb => cb.checked = false);
+        updateSelectAllState(); }
+
+    function updatePaginationUI() { prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages; }
+
+    // ======================== DELETE ========================
+    async function deleteNotice(id) {
+        if (!confirm("Permanently delete this notice?")) return;
+
+        try {
+            const result = await apiRequest(`/${id}`, "DELETE", {});
+
+            if (result.success) {
+                showToast("Notice deleted");
+                await fetchNotices(
+                    currentPage,
+                    currentSearch,
+                    currentTypeFilter,
+                    currentEnabledFilter
+                );
+            } else {
+                throw new Error(result.message || "Delete failed");
+            }
+        } catch (err) {
+            console.error(err);
+            showToast(err.message, "error");
+        }
+    }
+
+    async function bulkDeleteSelected() {
+        if (selectedIds.size === 0) return showToast('No notices selected', 'error');
+        if (!confirm(`Delete ${selectedIds.size} notice(s)?`)) return;
+        try {
+            const result = await apiRequest('', 'DELETE', { ids: [...selectedIds] });
+            if (result.success) {
+                showToast(result.message || `Deleted ${result.deleted || 0} notices`);
+                selectedIds.clear();
+                await fetchNotices(currentPage, currentSearch, currentTypeFilter, currentEnabledFilter);
+            } else {
+                throw new Error(result.message || 'Bulk delete failed');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ======================== EVENT LISTENERS ========================
+    applyBulk.addEventListener('click', () => {
+        if (bulkAction.value === 'delete') bulkDeleteSelected();
+        else showToast('Select a valid action', 'error');
+    });
+
+    selectAllChk?.addEventListener('change', (e) => {
+        document.querySelectorAll('.notice-checkbox').forEach(cb => {
+            cb.checked = e.target.checked;
+            const id = cb.dataset.id;
+            if (e.target.checked) selectedIds.add(id);
+            else selectedIds.delete(id);
+        });
+        updateSelectAllState();
+    });
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(window._s);
+        window._s = setTimeout(() => {
+            currentSearch = searchInput.value.trim();
+            currentPage = 1;
+            fetchNotices(1, currentSearch, currentTypeFilter, currentEnabledFilter);
+        }, 400);
+    });
+
+    typeFilter.addEventListener('change', () => {
+        currentTypeFilter = typeFilter.value;
+        currentPage = 1;
+        fetchNotices(1, currentSearch, currentTypeFilter, currentEnabledFilter);
+    });
+
+    enabledFilter.addEventListener('change', () => {
+        currentEnabledFilter = enabledFilter.value;
+        currentPage = 1;
+        fetchNotices(1, currentSearch, currentTypeFilter, currentEnabledFilter);
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentPage > 1) { currentPage--;
+            fetchNotices(currentPage, currentSearch, currentTypeFilter, currentEnabledFilter); }
+    });
+    nextBtn.addEventListener('click', () => {
+        if (currentPage < totalPages) { currentPage++;
+            fetchNotices(currentPage, currentSearch, currentTypeFilter, currentEnabledFilter); }
+    });
+
+    // ======================== SIDEBAR MOBILE ========================
+    const menuToggle = document.getElementById('menuToggle'),
+        closeSide = document.getElementById('closeSidebarMobile'),
+        overlay = document.getElementById('sidebarOverlay'),
+        sidebar = document.getElementById('sidebar');
+    menuToggle?.addEventListener('click', () => {
+        sidebar.classList.remove('sidebar-collapsed');
+        overlay.classList.remove('hidden');
+    });
+    closeSide?.addEventListener('click', () => {
+        sidebar.classList.add('sidebar-collapsed');
+        overlay.classList.add('hidden');
+    });
+    overlay?.addEventListener('click', () => {
+        sidebar.classList.add('sidebar-collapsed');
+        overlay.classList.add('hidden');
+    });
+    if (window.innerWidth < 768) sidebar?.classList.add('sidebar-collapsed');
+
+    // ======================== GREETING ========================
+    function updateDateTime() {
+        const now = new Date();
+        const hrs = now.getHours();
+        document.getElementById('greeting').innerText = hrs < 12 ? 'Good morning' : (hrs < 18 ? 'Good afternoon' :
+        'Good evening');
+        document.getElementById('currentDateTime').innerHTML = now.toLocaleString();
+    }
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+
+    // ======================== INIT ========================
+    fetchNotices(1, '', '', '');
+</script>
+</body>
+</html>

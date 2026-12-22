@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+
+        <!-- MAIN CONTACT MESSAGES CONTENT -->
+        <main class="p-4 md:p-6 space-y-6">
+
+            <!-- Header + tabs -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Contact Messages</h1>
+                <div class="flex flex-wrap items-center gap-2 text-sm border-b border-gray-800 md:border-0">
+                    <button data-tab="all" class="tab-btn px-4 py-2 text-indigo-400 border-b-2 border-indigo-400 font-medium">All <span id="count-all" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+                    <button data-tab="pending" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Pending <span id="count-pending" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+                    <button data-tab="approved" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Approved <span id="count-approved" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+                    <button data-tab="spam" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Spam <span id="count-spam" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+                    <button data-tab="trash" class="tab-btn px-4 py-2 text-gray-400 hover:text-gray-300">Trash <span id="count-trash" class="ml-1.5 bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-xs">0</span></button>
+                </div>
+            </div>
+
+            <!-- Search + bulk actions -->
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                <div class="relative flex-1 min-w-[240px]">
+                    <input type="text" id="searchInput" placeholder="Search by name, email or message..." class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition">
+                    <svg class="absolute left-3 top-3 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                </div>
+                <button id="searchBtn" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition">Search</button>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <select id="bulkActionSelect" class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none">
+                        <option value="">Bulk actions</option>
+                        <option value="approved">Mark as Approved</option>
+                        <option value="spam">Move to Spam</option>
+                        <option value="trash">Move to Trash</option>
+                        <option value="pending">Mark as Pending</option>
+                        <option value="delete">Delete Permanently</option>
+                    </select>
+                    <button id="applyBulk" class="px-5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-indigo-400 hover:bg-gray-700 transition">Apply</button>
+                </div>
+            </div>
+
+            <!-- Messages table container -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-x-auto">
+                <!-- desktop table (hidden on mobile) -->
+                <table class="w-full text-sm hidden md:table">
+                    <thead class="border-b border-gray-800 text-gray-400">
+                        <tr>
+                            <th class="p-4 text-left w-8"><input type="checkbox" id="selectAllCheckbox" class="rounded border-gray-600 bg-gray-800 text-indigo-600"></th>
+                            <th class="p-4 text-left">Name & Email</th>
+                            <th class="p-4 text-left">Message Preview</th>
+                            <th class="p-4 text-left">Date</th>
+                            <th class="p-4 text-left">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="messagesTableBody" class="divide-y divide-gray-800">
+                        <!-- injected via JS -->
+                    </tbody>
+                </table>
+
+                <!-- mobile cards (visible only on small screens) -->
+                <div id="mobileMessagesList" class="block md:hidden p-2 space-y-3">
+                    <!-- injected via JS -->
+                </div>
+            </div>
+
+            <!-- Loading state -->
+            <div id="loadingState" class="hidden flex flex-col items-center justify-center py-16 px-4 bg-gray-900/40 border border-gray-800 rounded-2xl">
+                <svg class="w-12 h-12 text-indigo-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                <p class="text-gray-400 mt-4">Loading messages...</p>
+            </div>
+
+            <!-- Empty state (hidden by default) -->
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 px-4 bg-gray-900/40 border border-gray-800 rounded-2xl">
+                <svg class="w-16 h-16 text-gray-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                <p class="text-gray-400 text-lg">No messages found</p>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL (full message view) -->
+<div id="messageModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 hidden modal-transition" aria-modal="true" role="dialog">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+        <!-- Modal header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-800">
+            <h3 class="text-xl font-semibold text-white truncate" id="modalName">Name placeholder</h3>
+            <button id="closeModal" class="text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <!-- Modal body (scrollable) -->
+        <div class="p-6 overflow-y-auto flex-1">
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div><span class="text-gray-400">Email:</span> <span id="modalEmail" class="text-white ml-2 break-all">email@example.com</span></div>
+                    <div><span class="text-gray-400">Date:</span> <span id="modalDate" class="text-white ml-2">2025-03-20</span></div>
+                </div>
+                <div>
+                    <span class="text-gray-400 text-sm">Status:</span>
+                    <span id="modalStatusBadge" class="ml-2 text-xs px-2 py-0.5 rounded-full bg-amber-900/50 text-amber-300">Pending</span>
+                </div>
+                <div class="pt-2">
+                    <span class="text-gray-400 text-sm block mb-2">Full message:</span>
+                    <div id="modalFullMessage" class="text-gray-300 bg-gray-800/50 p-4 rounded-xl border border-gray-700 leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">
+                        Long message content goes here...
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal actions -->
+        <div class="flex flex-wrap gap-3 p-6 border-t border-gray-800 justify-end">
+            <button id="modalApprove" class="px-4 py-2 text-xs bg-emerald-600/20 text-emerald-400 rounded-lg hover:bg-emerald-600/30 transition">Approve</button>
+            <button id="modalSpam" class="px-4 py-2 text-xs bg-amber-600/20 text-amber-400 rounded-lg hover:bg-amber-600/30 transition">Spam</button>
+            <button id="modalTrash" class="px-4 py-2 text-xs bg-rose-600/20 text-rose-400 rounded-lg hover:bg-rose-600/30 transition">Trash</button>
+            <button id="modalPending" class="px-4 py-2 text-xs bg-blue-600/20 text-blue-400 rounded-lg hover:bg-blue-600/30 transition">Pending</button>
+            <button id="modalDelete" class="px-4 py-2 text-xs bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition">Delete</button>
+            <button id="modalCloseBtn" class="px-4 py-2 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- overlay for mobile sidebar -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-20 hidden transition-opacity md:hidden"></div>
+
+<!-- JavaScript -->
+<script>
+    (function() {
+        // --- 1. greeting / date / sidebar (identical) ---
+        function updateHeaderDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl) {
+                if (hours < 12) greetingEl.textContent = 'Good Morning';
+                else if (hours < 18) greetingEl.textContent = 'Good Afternoon';
+                else greetingEl.textContent = 'Good Evening';
+            }
+            const dateTimeEl = document.getElementById('currentDateTime');
+            if (dateTimeEl) {
+                const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                dateTimeEl.textContent = now.toLocaleDateString('en-US', options) + ' · ' + now.getFullYear();
+            }
+        }
+        updateHeaderDateTime();
+        setInterval(updateHeaderDateTime, 1000);
+
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeBtn = document.getElementById('closeSidebarMobile');
+        function openSidebar() { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); }
+        function closeSidebar() { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.add('hidden'); }
+        });
+        if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+        // --- 2. Global state ---
+        let messagesData = [];
+        let currentTab = 'all';
+        let searchTerm = '';
+        let selectedIds = new Set();
+        let currentMessageId = null;
+
+        // References
+        const tableBody = document.getElementById('messagesTableBody');
+        const mobileList = document.getElementById('mobileMessagesList');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+        const bulkActionSelect = document.getElementById('bulkActionSelect');
+        const applyBulk = document.getElementById('applyBulk');
+
+        // Modal elements
+        const modal = document.getElementById('messageModal');
+        const modalName = document.getElementById('modalName');
+        const modalEmail = document.getElementById('modalEmail');
+        const modalDate = document.getElementById('modalDate');
+        const modalStatusBadge = document.getElementById('modalStatusBadge');
+        const modalFullMessage = document.getElementById('modalFullMessage');
+        const closeModalBtn = document.getElementById('closeModal');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const modalApprove = document.getElementById('modalApprove');
+        const modalSpam = document.getElementById('modalSpam');
+        const modalTrash = document.getElementById('modalTrash');
+        const modalPending = document.getElementById('modalPending');
+        const modalDelete = document.getElementById('modalDelete');
+
+        // --- 3. API functions ---
+        async function fetchMessages() {
+            try {
+                loadingState.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                
+                const response = await fetch('/mail-data');
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                messagesData = data.map(m => ({
+                    _id: m._id,
+                    name: m.name || m.email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    email: m.email,
+                    message: m.message,
+                    content: m.message,
+                    createdAt: m.createdAt,
+                    status: m.status || 'pending'
+                }));
+                
+                updateCounts();
+                renderMessages();
+                
+                console.log('✅ Loaded messages:', messagesData.length);
+                
+            } catch (error) {
+                console.error('Error fetching messages:', error);
+                showToast('Failed to load messages', 'error');
+                emptyState.classList.remove('hidden');
+                emptyState.innerHTML = '<div class="text-center"><p class="text-red-400">Failed to load messages</p><button onclick="location.reload()" class="mt-4 px-4 py-2 bg-indigo-600 rounded-lg">Retry</button></div>';
+            } finally {
+                loadingState.classList.add('hidden');
+            }
+        }
+        
+        async function updateMessageStatus(id, status) {
+            try {
+                const response = await fetch('/mail/action', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ id, status })
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    throw new Error('Failed to update status');
+                }
+                
+                // Update local data
+                const message = messagesData.find(m => m._id === id);
+                if (message) {
+                    message.status = status;
+                }
+                
+                // Clear selections and refresh
+                selectedIds.clear();
+                updateCounts();
+                renderMessages();
+                
+                showToast(`Message marked as ${status}`, 'success');
+                return true;
+            } catch (error) {
+                console.error('Error updating status:', error);
+                showToast('Failed to update status', 'error');
+                return false;
+            }
+        }
+        
+        async function deleteMessage(id) {
+            try {
+                const response = await fetch(`/mail/delete/${id}`, {
+                    method: 'DELETE',
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    throw new Error('Failed to delete message');
+                }
+                
+                // Remove from local data
+                const index = messagesData.findIndex(m => m._id === id);
+                if (index !== -1) {
+                    messagesData.splice(index, 1);
+                }
+                
+                // Clear selections and refresh
+                selectedIds.delete(id);
+                updateCounts();
+                renderMessages();
+                
+                showToast('Message deleted permanently', 'success');
+                return true;
+            } catch (error) {
+                console.error('Error deleting message:', error);
+                showToast('Failed to delete message', 'error');
+                return false;
+            }
+        }
+        
+        async function bulkDeleteMessages(ids) {
+            try {
+                showToast(`Deleting ${ids.length} messages...`, 'info');
+                
+                let successCount = 0;
+                for (const id of ids) {
+                    const response = await fetch(`/mail/delete/${id}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (response.ok) {
+                        successCount++;
+                        // Remove from local data
+                        const index = messagesData.findIndex(m => m._id === id);
+                        if (index !== -1) {
+                            messagesData.splice(index, 1);
+                        }
+                    }
+                }
+                
+                if (successCount > 0) {
+                    selectedIds.clear();
+                    updateCounts();
+                    renderMessages();
+                    showToast(`Deleted ${successCount}/${ids.length} messages`, 'success');
+                }
+                
+                return successCount === ids.length;
+            } catch (error) {
+                console.error('Error in bulk delete:', error);
+                showToast('Bulk delete failed', 'error');
+                return false;
+            }
+        }
+        
+        async function bulkUpdateStatus(ids, status) {
+            try {
+                showToast(`Updating ${ids.length} messages...`, 'info');
+                
+                let successCount = 0;
+                for (const id of ids) {
+                    const response = await fetch('/mail/action', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ id, status })
+                    });
+                    
+                    if (response.ok) {
+                        successCount++;
+                        const message = messagesData.find(m => m._id === id);
+                        if (message) message.status = status;
+                    }
+                }
+                
+                if (successCount > 0) {
+                    selectedIds.clear();
+                    updateCounts();
+                    renderMessages();
+                    showToast(`Updated ${successCount}/${ids.length} messages`, 'success');
+                }
+                
+                return successCount === ids.length;
+            } catch (error) {
+                console.error('Error in bulk update:', error);
+                showToast('Bulk update failed', 'error');
+                return false;
+            }
+        }
+        
+        function updateCounts() {
+            const counts = {
+                all: messagesData.length,
+                pending: messagesData.filter(m => m.status === 'pending').length,
+                approved: messagesData.filter(m => m.status === 'approved').length,
+                spam: messagesData.filter(m => m.status === 'spam').length,
+                trash: messagesData.filter(m => m.status === 'trash').length
+            };
+            
+            const countAll = document.getElementById('count-all');
+            const countPending = document.getElementById('count-pending');
+            const countApproved = document.getElementById('count-approved');
+            const countSpam = document.getElementById('count-spam');
+            const countTrash = document.getElementById('count-trash');
+            
+            if (countAll) countAll.textContent = counts.all;
+            if (countPending) countPending.textContent = counts.pending;
+            if (countApproved) countApproved.textContent = counts.approved;
+            if (countSpam) countSpam.textContent = counts.spam;
+            if (countTrash) countTrash.textContent = counts.trash;
+        }
+        
+        function showToast(message, type = 'info') {
+            let toast = document.getElementById('toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'toast';
+                toast.className = 'fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transition-all duration-300 transform translate-y-full opacity-0';
+                document.body.appendChild(toast);
+            }
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-blue-600 text-white'
+            };
+            
+            toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type]}`;
+            toast.textContent = message;
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-full', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentNode) toast.remove();
+                }, 300);
+            }, 3000);
+        }
+        
+        // Filter messages
+        function getFilteredMessages() {
+            return messagesData.filter(m => {
+                if (currentTab !== 'all' && m.status !== currentTab) return false;
+                if (searchTerm) {
+                    const term = searchTerm.toLowerCase();
+                    return m.name.toLowerCase().includes(term) || 
+                           m.message.toLowerCase().includes(term) || 
+                           m.email.toLowerCase().includes(term);
+                }
+                return true;
+            });
+        }
+        
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Format date properly
+        function formatDate(date) {
+            if (!date) return 'Invalid date';
+            const d = new Date(date);
+            if (isNaN(d.getTime())) return 'Invalid date';
+            return d.toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        }
+        
+        // Render both desktop and mobile
+        function renderMessages() {
+            const filtered = getFilteredMessages();
+            if (filtered.length === 0) {
+                tableBody.innerHTML = '';
+                mobileList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+            
+            let desktopRows = '';
+            let mobileCards = '';
+            
+            filtered.forEach(m => {
+                const borderColor = 
+                    m.status === 'pending' ? 'border-l-4 border-amber-400' :
+                    m.status === 'approved' ? 'border-l-4 border-emerald-400' :
+                    m.status === 'spam' ? 'border-l-4 border-rose-400' :
+                    'border-l-4 border-gray-600';
+                
+                const statusBadge = 
+                    m.status === 'pending' ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-900/50 text-amber-300">Pending</span>' :
+                    m.status === 'approved' ? '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-900/50 text-emerald-300">Approved</span>' :
+                    m.status === 'spam' ? '<span class="text-xs px-2 py-0.5 rounded-full bg-rose-900/50 text-rose-300">Spam</span>' :
+                    '<span class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-400">Trash</span>';
+                
+                const dateStr = formatDate(m.createdAt);
+                const isChecked = selectedIds.has(m._id) ? 'checked' : '';
+                const shortMessage = m.message && m.message.length > 100 ? m.message.substring(0, 100) + '...' : (m.message || 'No message');
+                
+                desktopRows += `<tr class="bg-gray-900 hover:bg-gray-800/50 transition ${borderColor}" data-id="${m._id}">
+                    <td class="p-4"><input type="checkbox" class="message-checkbox rounded border-gray-600 bg-gray-800 text-indigo-600" data-id="${m._id}" ${isChecked}> </td>
+                    <td class="p-4">
+                        <div class="text-white font-medium truncate max-w-[180px]">${escapeHtml(m.name)}</div>
+                        <div class="text-xs text-gray-400 truncate max-w-[180px]">${escapeHtml(m.email)}</div>
+                     </td>
+                    <td class="p-4">
+                        <div class="text-gray-300 text-sm line-clamp-2 max-w-xs">${escapeHtml(shortMessage)}</div>
+                        <button class="view-message text-indigo-400 text-xs hover:underline mt-1 inline-flex items-center gap-1" data-id="${m._id}">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            View full
+                        </button>
+                     </td>
+                    <td class="p-4 text-gray-400 text-sm whitespace-nowrap">${dateStr}</td>
+                    <td class="p-4">${statusBadge}</td>
+                 </tr>`;
+                
+                mobileCards += `<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 ${borderColor}" data-id="${m._id}">
+                    <div class="flex items-start gap-2">
+                        <input type="checkbox" class="message-checkbox mt-1 rounded border-gray-600 bg-gray-800 text-indigo-600" data-id="${m._id}" ${isChecked}>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <span class="text-white font-medium truncate">${escapeHtml(m.name)}</span>
+                                <span class="text-xs text-gray-500 whitespace-nowrap ml-2">${formatDate(m.createdAt).split(',')[0]}</span>
+                            </div>
+                            <div class="text-xs text-gray-400 truncate">${escapeHtml(m.email)}</div>
+                            <div class="text-gray-300 text-sm mt-2 line-clamp-2">${escapeHtml(shortMessage)}</div>
+                            <div class="flex items-center justify-between mt-2">
+                                <div>${statusBadge}</div>
+                                <button class="view-message text-indigo-400 text-xs hover:underline flex items-center gap-1" data-id="${m._id}">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                    View
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            
+            tableBody.innerHTML = desktopRows;
+            mobileList.innerHTML = mobileCards;
+            
+            document.querySelectorAll('.view-message').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.getAttribute('data-id');
+                    openMessageModal(id);
+                });
+            });
+            
+            document.querySelectorAll('.message-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const id = cb.getAttribute('data-id');
+                    if (cb.checked) selectedIds.add(id);
+                    else selectedIds.delete(id);
+                    updateSelectAllCheckbox();
+                });
+            });
+        }
+        
+        function openMessageModal(id) {
+            const message = messagesData.find(m => m._id === id);
+            if (!message) return;
+            currentMessageId = id;
+            modalName.textContent = message.name;
+            modalEmail.textContent = message.email;
+            modalDate.textContent = formatDate(message.createdAt);
+            
+            let statusClass = '';
+            let statusText = message.status;
+            if (message.status === 'pending') statusClass = 'bg-amber-900/50 text-amber-300';
+            else if (message.status === 'approved') statusClass = 'bg-emerald-900/50 text-emerald-300';
+            else if (message.status === 'spam') statusClass = 'bg-rose-900/50 text-rose-300';
+            else statusClass = 'bg-gray-700 text-gray-400';
+            
+            modalStatusBadge.className = `ml-2 text-xs px-2 py-0.5 rounded-full ${statusClass}`;
+            modalStatusBadge.textContent = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+            
+            modalFullMessage.textContent = message.message || 'No message content';
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-open');
+        }
+        
+        function closeMessageModal() {
+            modal.classList.add('hidden');
+            document.body.classList.remove('modal-open');
+            currentMessageId = null;
+        }
+        
+        function updateSelectAllCheckbox() {
+            const allCheckboxes = document.querySelectorAll('.message-checkbox');
+            const checked = document.querySelectorAll('.message-checkbox:checked');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.checked = allCheckboxes.length > 0 && checked.length === allCheckboxes.length;
+                selectAllCheckbox.indeterminate = checked.length > 0 && checked.length < allCheckboxes.length;
+            }
+        }
+        
+        // Modal action buttons
+        if (modalApprove) {
+            modalApprove.addEventListener('click', () => {
+                if (currentMessageId) {
+                    updateMessageStatus(currentMessageId, 'approved');
+                    closeMessageModal();
+                }
+            });
+        }
+        
+        if (modalSpam) {
+            modalSpam.addEventListener('click', () => {
+                if (currentMessageId) {
+                    updateMessageStatus(currentMessageId, 'spam');
+                    closeMessageModal();
+                }
+            });
+        }
+        
+        if (modalTrash) {
+            modalTrash.addEventListener('click', () => {
+                if (currentMessageId) {
+                    updateMessageStatus(currentMessageId, 'trash');
+                    closeMessageModal();
+                }
+            });
+        }
+        
+        if (modalPending) {
+            modalPending.addEventListener('click', () => {
+                if (currentMessageId) {
+                    updateMessageStatus(currentMessageId, 'pending');
+                    closeMessageModal();
+                }
+            });
+        }
+        
+        if (modalDelete) {
+            modalDelete.addEventListener('click', async () => {
+                if (currentMessageId) {
+                    if (confirm('Are you sure you want to permanently delete this message?')) {
+                        await deleteMessage(currentMessageId);
+                        closeMessageModal();
+                    }
+                }
+            });
+        }
+        
+        // Select all
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', (e) => {
+                document.querySelectorAll('.message-checkbox').forEach(cb => {
+                    cb.checked = e.target.checked;
+                    const id = cb.getAttribute('data-id');
+                    if (e.target.checked) selectedIds.add(id);
+                    else selectedIds.delete(id);
+                });
+            });
+        }
+        
+        // Tab switching
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                tabBtns.forEach(b => {
+                    b.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-400');
+                    b.classList.add('text-gray-400');
+                });
+                e.currentTarget.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-400');
+                currentTab = e.currentTarget.dataset.tab;
+                selectedIds.clear();
+                renderMessages();
+            });
+        });
+        
+        // Search
+        function performSearch() {
+            searchTerm = searchInput.value;
+            selectedIds.clear();
+            renderMessages();
+        }
+        
+        if (searchBtn) searchBtn.addEventListener('click', performSearch);
+        if (searchInput) searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        
+        // Bulk actions
+        if (applyBulk) {
+            applyBulk.addEventListener('click', async () => {
+                const action = bulkActionSelect.value;
+                if (!action) {
+                    showToast('Please select an action', 'info');
+                    return;
+                }
+                const selected = Array.from(document.querySelectorAll('.message-checkbox:checked'));
+                if (selected.length === 0) {
+                    showToast('No messages selected', 'info');
+                    return;
+                }
+                
+                const ids = selected.map(cb => cb.getAttribute('data-id'));
+                
+                if (action === 'delete') {
+                    if (confirm(`Are you sure you want to permanently delete ${ids.length} message(s)? This action cannot be undone!`)) {
+                        await bulkDeleteMessages(ids);
+                        selectedIds.clear();
+                    }
+                } else {
+                    if (confirm(`Are you sure you want to mark ${ids.length} message(s) as ${action}?`)) {
+                        await bulkUpdateStatus(ids, action);
+                        selectedIds.clear();
+                    }
+                }
+            });
+        }
+        
+        // Close modal events
+        if (closeModalBtn) closeModalBtn.addEventListener('click', closeMessageModal);
+        if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeMessageModal);
+        if (modal) modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeMessageModal();
+        });
+        
+        // Initial load
+        fetchMessages();
+    })();
+</script>
+</body>
+</html>

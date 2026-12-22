@@ -1,0 +1,47 @@
+<section id="block-52" class="wdgt-home widget section widget_block">
+  <div id="gs_logo_area_1" class="gs_logo_area gs_logo_area_1 slider1" style="opacity:0; visibility:hidden;">
+    <div class="gs_logo_area--inner">
+
+      <div
+        class="gs_logo_container gs_carousel_swiper gs_logo_fix_height_and_center"
+        data-carousel-config='{"direction":"horizontal","speed":250,"isAutoplay":true,"autoplayDelay":1000,"loop":true,"pauseOnHover":true,"ticker":false,"navs":false,"navs_pos":"left-right-out","dots":false,"dynamic_dots":true,"slideSpace":10,"slidesPerGroup":1,"desktopLogos":6,"tabletLogos":5,"mobileLogos":3,"reverseDirection":false}'
+      >
+
+        <% const sliders = [
+          { q: "Ben 10", img: "Ben-10.png", title: "Ben-10", w:182, h:300 },
+          { q: "beyblade", img: "Beyblade.png", title: "Beyblade", w:182, h:300 },
+          { q: "doraemon", img: "Doraemon.png", title: "Doraemon", w:182, h:300 },
+          { q: "Dragon Ball", img: "Dragonball.png", title: "Dragonball", w:182, h:300 },
+          { q: "avenger", img: "Ironman.png", title: "Ironman", w:182, h:300 },
+          { q: "Miraculous", img: "Miraclous.png", title: "Miraclous", w:182, h:300 },
+          { q: "naruto", img: "Naruto-1.png", title: "Naruto", w:303, h:500 },
+          { q: "pokemon", img: "Pokemon.png", title: "Pokemon", w:182, h:300 },
+          { q: "power rangers", img: "Power-Rangers.png", title: "Power Rangers", w:194, h:320 },
+          { q: "shinchan", img: "Shinchan.png", title: "Shinchan", w:182, h:300 },
+          { q: "slugterra", img: "Slugterra.png", title: "Slugterra", w:182, h:300 },
+          { q: "Spider-man", img: "Spiderman.png", title: "Spiderman", w:182, h:300 },
+          { q: "transformers", img: "Transformers.png", title: "Transformers", w:270, h:445 }
+        ]; %>
+
+        <% sliders.forEach(s => { %>
+          <div class="gs_logo_single--wrapper">
+            <div class="gs_logo_single">
+              <a href="/s?q=<%= encodeURIComponent(s.q) %>" target="_blank" rel="noopener">
+                <img
+                  decoding="async"
+                  width="<%= s.w %>"
+                  height="<%= s.h %>"
+                  src="/public/img/slider/<%= s.img %>"
+                  class="default gs-logo--img wp-post-image"
+                  alt=""
+                  title="<%= s.title %>"
+                />
+              </a>
+            </div>
+          </div>
+        <% }) %>
+
+      </div>
+    </div>
+  </div>
+</section>

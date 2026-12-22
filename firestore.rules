@@ -1,0 +1,268 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (ToonStream — notification-pusher-b4b24)
+// ===============================================================
+//
+// Auth Provider: Firebase Authentication (Google Sign-In)
+// Security Posture: Default-deny, least-privilege, strict schema,
+//                   no public reads, owner-only PII protection.
+//
+// Collection: users/{userId}
+// Document ID: Firebase Auth UID
+// Fields:
+//   - uid: string (required, immutable, must equal request.auth.uid & userId)
+//   - displayName: string (optional, 0..100 chars)
+//   - email: string (optional, 3..254 chars, valid email, matches token.email if present)
+//   - photoURL: string (optional, 0..500 chars, https/http URL or empty)
+//   - updatedAt: timestamp (required)
+//   * Contains PII (email). Strictly owner-only read/write/delete.
+//   * Strict allowlist blocks privilege escalation (role, isAdmin, admin).
+//
+// Subcollection: users/{userId}/watchlist/{itemId}
+// Document ID: Item slug/ID
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - url: string (required, 1..500 chars, relative path starting with '/')
+//   - type: string (required, enum: 'series' | 'movie' | 'episode')
+//   - poster: string (optional, 0..500 chars, http(s) URL, relative '/' path, or empty)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: users/{userId}/continue_watching/{itemId}
+// Document ID: Item slug/ID
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - url: string (required, 1..500 chars, relative path starting with '/')
+//   - type: string (required, enum: 'series' | 'movie' | 'episode')
+//   - poster: string (optional, 0..500 chars, http(s) URL, relative '/' path, or empty)
+//   - updatedAt: timestamp (required)
+//
+// Collection: requests/{requestId}
+// Document ID: Auto-generated ID
+// Fields:
+//   - uid: string (required, immutable, must equal request.auth.uid on create)
+//   - status: string (required, must be 'pending' on create; enum: 'pending' | 'approved' | 'fulfilled' | 'rejected')
+//   - title: string (required, 1..200 chars)
+//   - type: string (required, enum: 'series' | 'movie' | 'episode' | 'other')
+//   - language: string (optional, 0..50 chars)
+//   - note: string (optional, 0..1000 chars)
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//   * Access: Authenticated owner can create and read own requests; no client update/delete.
+//
+// Collection: reports/{reportId}
+// Document ID: Auto-generated ID
+// Fields:
+//   - uid: string (required, immutable, must equal request.auth.uid on create)
+//   - status: string (required, must be 'open' on create; enum: 'open' | 'investigating' | 'resolved' | 'dismissed')
+//   - title: string (required, 1..200 chars)
+//   - url: string (required, 1..500 chars, relative '/' path or http(s) URL)
+//   - reason: string (required, 1..300 chars)
+//   - server: string (optional, 0..100 chars)
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//   * Access: Authenticated owner can create and read own reports; no client update/delete.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource based on path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user owns the existing document based on its uid field
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure document contains all required fields
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Ensure document contains only allowed fields (no schema pollution)
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Ensure immutable fields are unchanged on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate required string with strict min/max length bounds
+    function isValidString(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // Validate optional string field with min/max length bounds
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    // Validate relative path starting with '/' (blocks protocol-relative '//evil.com')
+    function isValidRelativePath(path, maxLen) {
+      return path is string &&
+             path.size() >= 1 &&
+             path.size() <= maxLen &&
+             path.matches('^/([^/].*)?$');
+    }
+
+    // Validate HTTP(S) URL or empty string
+    function isValidHttpUrlOrEmpty(url, maxLen) {
+      return url is string &&
+             url.size() <= maxLen &&
+             (url == '' || url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate poster URL (optional HTTP(S) URL, relative '/' path, or empty)
+    function isValidPosterOrEmpty(url, maxLen) {
+      return url is string &&
+             url.size() <= maxLen &&
+             (url == '' ||
+              url.matches('^https://.*') ||
+              url.matches('^http://.*') ||
+              url.matches('^/([^/].*)?$'));
+    }
+
+    // Validate either relative '/' path or HTTP(S) URL (non-empty)
+    function isValidPathOrUrl(value, maxLen) {
+      return value is string &&
+             value.size() >= 1 &&
+             value.size() <= maxLen &&
+             (value.matches('^/([^/].*)?$') ||
+              value.matches('^https://.*') ||
+              value.matches('^http://.*'));
+    }
+
+    // Validate email format with RFC length bound
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields(data, ['uid', 'displayName', 'email', 'photoURL', 'updatedAt']) &&
+             hasRequiredFields(data, ['uid', 'updatedAt']) &&
+             data.uid is string && data.uid == userId &&
+             isValidOptionalString(data, 'displayName', 0, 100) &&
+             (!('email' in data) || (
+               isValidEmail(data.email) &&
+               (!('email' in request.auth.token) || data.email == request.auth.token.email)
+             )) &&
+             (!('photoURL' in data) || isValidHttpUrlOrEmpty(data.photoURL, 500)) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return hasOnlyAllowedFields(data, ['title', 'url', 'type', 'poster', 'updatedAt']) &&
+             hasRequiredFields(data, ['title', 'url', 'type', 'updatedAt']) &&
+             isValidString(data.title, 1, 200) &&
+             isValidRelativePath(data.url, 500) &&
+             data.type in ['series', 'movie', 'episode'] &&
+             (!('poster' in data) || isValidPosterOrEmpty(data.poster, 500)) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidContentRequest(data) {
+      return hasOnlyAllowedFields(data, ['uid', 'status', 'title', 'type', 'language', 'note', 'createdAt']) &&
+             hasRequiredFields(data, ['uid', 'status', 'title', 'type', 'createdAt']) &&
+             isValidString(data.uid, 1, 128) &&
+             data.status in ['pending', 'approved', 'fulfilled', 'rejected'] &&
+             isValidString(data.title, 1, 200) &&
+             data.type in ['series', 'movie', 'episode', 'other'] &&
+             isValidOptionalString(data, 'language', 0, 50) &&
+             isValidOptionalString(data, 'note', 0, 1000) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDeadReport(data) {
+      return hasOnlyAllowedFields(data, ['uid', 'status', 'title', 'url', 'reason', 'server', 'createdAt']) &&
+             hasRequiredFields(data, ['uid', 'status', 'title', 'url', 'reason', 'createdAt']) &&
+             isValidString(data.uid, 1, 128) &&
+             data.status in ['open', 'investigating', 'resolved', 'dismissed'] &&
+             isValidString(data.title, 1, 200) &&
+             isValidPathOrUrl(data.url, 500) &&
+             isValidString(data.reason, 1, 300) &&
+             isValidOptionalString(data, 'server', 0, 100) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User Profiles (strictly owner-only, PII protected, no role escalation)
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId) &&
+                       areImmutableFieldsUnchanged(['uid']);
+
+      // Synced Watchlist (owner-only)
+      match /watchlist/{itemId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidMediaItem(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidMediaItem(request.resource.data);
+      }
+
+      // Synced Continue Watching Progress (owner-only)
+      match /continue_watching/{itemId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidMediaItem(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidMediaItem(request.resource.data);
+      }
+    }
+
+    // Content Requests (authenticated users create & read own only; no client update/delete)
+    match /requests/{requestId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+                       isValidContentRequest(request.resource.data) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Dead Link Reports (authenticated users create & read own only; no client update/delete)
+    match /reports/{reportId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+                       isValidDeadReport(request.resource.data) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.status == 'open' &&
+                       request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Default catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "ToonStream",
+        "authorizedRedirectUris": [
+          "https://studio-2080995534-31954.firebaseapp.com/__/auth/handler",
+          "https://ntxstream-production.up.railway.app",
+          "http://localhost:3000"
+        ]
+      }
+    }
+  }
+}

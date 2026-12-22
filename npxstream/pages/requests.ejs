@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+  <main class="p-4 md:p-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-white">📩 Content Requests</h1>
+        <p class="text-sm text-gray-400">Anime &amp; movie requests submitted by visitors</p>
+      </div>
+      <div class="flex gap-2">
+        <button data-status="" class="filter-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">All</button>
+        <button data-status="pending" class="filter-btn px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 text-xs font-semibold">Pending</button>
+        <button data-status="added" class="filter-btn px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 text-xs font-semibold">Added</button>
+        <button data-status="rejected" class="filter-btn px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 text-xs font-semibold">Rejected</button>
+      </div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+      <table class="w-full text-sm text-left text-gray-300">
+        <thead class="text-xs uppercase bg-gray-800/70 text-gray-400">
+          <tr>
+            <th class="px-4 py-3">Title</th>
+            <th class="px-4 py-3">Type</th>
+            <th class="px-4 py-3">Language</th>
+            <th class="px-4 py-3">Note</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Date</th>
+            <th class="px-4 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="requestsBody" class="divide-y divide-gray-800">
+          <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    let currentFilter = "";
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    async function loadRequests() {
+      const res = await fetch(`/api/requests?status=${encodeURIComponent(currentFilter)}`);
+      const json = await res.json();
+      const body = document.getElementById("requestsBody");
+      const rows = json.data || [];
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No requests found.</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(r => `
+        <tr class="hover:bg-gray-800/40">
+          <td class="px-4 py-3 font-semibold text-white">${esc(r.title)}</td>
+          <td class="px-4 py-3 capitalize">${esc(r.type)}</td>
+          <td class="px-4 py-3">${esc(r.language || "-")}</td>
+          <td class="px-4 py-3 text-xs text-gray-400 max-w-xs">${esc(r.note || "-")}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${
+              r.status === 'added' ? 'bg-emerald-900/60 text-emerald-300' :
+              r.status === 'rejected' ? 'bg-rose-900/60 text-rose-300' :
+              r.status === 'approved' ? 'bg-indigo-900/60 text-indigo-300' :
+              'bg-amber-900/60 text-amber-300'
+            }">${esc(r.status)}</span>
+          </td>
+          <td class="px-4 py-3 text-xs text-gray-400">${new Date(r.created_at).toLocaleString()}</td>
+          <td class="px-4 py-3 space-x-2 whitespace-nowrap">
+            <button onclick="setStatus('${r._id}','added')" class="text-emerald-400 hover:underline text-xs font-semibold">Added</button>
+            <button onclick="setStatus('${r._id}','approved')" class="text-indigo-400 hover:underline text-xs font-semibold">Approve</button>
+            <button onclick="setStatus('${r._id}','rejected')" class="text-amber-400 hover:underline text-xs font-semibold">Reject</button>
+            <button onclick="delReq('${r._id}')" class="text-rose-400 hover:underline text-xs font-semibold">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+    async function setStatus(id, status) {
+      await fetch(`/api/requests/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      loadRequests();
+    }
+    async function delReq(id) {
+      if (!confirm("Delete this request?")) return;
+      await fetch(`/api/requests/${id}`, { method: "DELETE" });
+      loadRequests();
+    }
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.status;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = "filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold " +
+            (b === btn ? "bg-indigo-600 text-white" : "bg-gray-800 text-gray-300");
+        });
+        loadRequests();
+      });
+    });
+    loadRequests();
+  </script>
+</html>

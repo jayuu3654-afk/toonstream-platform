@@ -1,0 +1,21 @@
+{
+  "name": "ToonStream",
+  "short_name": "ToonStream",
+  "description": "Watch Anime & Cartoons online",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#0a0e17",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/public/img/favicon/android-icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/public/img/sitename/TOONSTREAM-300x47.png",
+      "sizes": "300x47",
+      "type": "image/png"
+    }
+  ]
+}

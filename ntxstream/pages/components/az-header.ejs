@@ -1,0 +1,23 @@
+<header class="section-header">
+  <div class="rw alg-cr jst-sb">
+    <h1 class="section-title"><%= letter === '0-9' ? '#' : letter %></h1>
+  </div>
+
+  <ul class="az-lst dfx fg1c">
+
+    <% const letters = ['0-9', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')]; %>
+
+    <% letters.forEach(l => { 
+         const isActive = l.toUpperCase() === letter.toUpperCase();
+    %>
+      <li>
+        <a
+          class="btn sm blk lnk <%= isActive ? 'on' : '' %>"
+          href="/letter/<%= l %>">
+          <%= l === '0-9' ? '#' : l %>
+        </a>
+      </li>
+    <% }) %>
+
+  </ul>
+</header>

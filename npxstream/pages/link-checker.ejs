@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include("./components/common") %>
+  <main class="p-4 md:p-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-white">🩺 Dead Link Checker</h1>
+        <p class="text-sm text-gray-400">Scans real movie &amp; episode source URLs and auto-logs broken links to Reports</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="scanLimit" type="number" min="5" max="200" value="40" class="w-24 bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-sm">
+        <button id="runScanBtn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Run Real Scan</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-400">Status</div>
+        <div id="lcStatus" class="text-lg font-bold text-white mt-1">Idle</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-400">Scanned</div>
+        <div id="lcScanned" class="text-lg font-bold text-indigo-400 mt-1">0 / 0</div>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-400">Broken Found</div>
+        <div id="lcBroken" class="text-lg font-bold text-rose-400 mt-1">0</div>
+      </div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+      <table class="w-full text-sm text-left text-gray-300">
+        <thead class="text-xs uppercase bg-gray-800/70 text-gray-400">
+          <tr>
+            <th class="px-4 py-3">Title</th>
+            <th class="px-4 py-3">Broken URL</th>
+            <th class="px-4 py-3">HTTP Status</th>
+          </tr>
+        </thead>
+        <tbody id="lcBody" class="divide-y divide-gray-800">
+          <tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">Click "Run Real Scan" to check URLs.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    let poll = null;
+    async function refresh() {
+      const r = await fetch("/api/link-checker/status");
+      const s = await r.json();
+      document.getElementById("lcStatus").textContent = s.running ? "Scanning..." : (s.lastRun ? "Finished" : "Idle");
+      document.getElementById("lcScanned").textContent = `${s.scanned || 0} / ${s.total || 0}`;
+      document.getElementById("lcBroken").textContent = s.broken || 0;
+      const body = document.getElementById("lcBody");
+      if (s.results && s.results.length) {
+        body.innerHTML = s.results.map(x => `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-white">${esc(x.title)}</td>
+            <td class="px-4 py-3 text-xs text-rose-300 break-all">${esc(x.url)}</td>
+            <td class="px-4 py-3 text-rose-400 font-semibold">${esc(x.status)}</td>
+          </tr>`).join("");
+      } else if (!s.running && s.lastRun) {
+        body.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-emerald-400">No broken links found in scanned batch.</td></tr>`;
+      }
+      if (!s.running && poll) {
+        clearInterval(poll);
+        poll = null;
+      }
+    }
+    document.getElementById("runScanBtn").addEventListener("click", async () => {
+      const limit = Number(document.getElementById("scanLimit").value) || 40;
+      await fetch("/api/link-checker/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit })
+      });
+      if (!poll) poll = setInterval(refresh, 1500);
+      refresh();
+    });
+    refresh();
+  </script>
+</html>

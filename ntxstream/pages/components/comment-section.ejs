@@ -1,0 +1,291 @@
+<!-- Comments section -->
+<div id="comments" class="comments-area widget">
+  <div class="comments-title widget-title">Comments</div>
+  <nav class="navigation pagination comments-nav"></nav>
+  <div id="comment-list"></div>
+  <nav class="navigation pagination comments-nav"></nav>
+
+  <div id="respond-container">
+    <div id="respond" class="comment-respond">
+      <div id="reply-title" class="comments-title comment-reply-title widget-title">
+        Leave a Reply <small>
+          <a rel="nofollow" id="cancel-comment-reply-link" href="javascript:void(0)" style="display:none;">Cancel reply</a>
+        </small>
+      </div>
+
+      <form id="comment-form" class="comment-form">
+        <p class="comment-notes">
+          <span id="email-notes">Your email address will not be published.</span>
+          <span class="required-field-message">
+            Required fields are marked <span class="required">*</span>
+          </span>
+        </p>
+
+        <!-- Hidden inputs -->
+        <input type="hidden" name="post_id" id="post_id" value="<%= post._id %>">
+        <input type="hidden" name="slug" id="slug" value="<%= post.slug %>">
+        <input type="hidden" name="parent_id" id="parent_id" value="0">
+        <input type="hidden" name="mention_prefix" id="mention_prefix" value="">
+
+        <a rel="nofollow" id="cancel-comment-reply-link" href="javascript:void(0)" style="display:none;">Cancel reply</a>
+
+        <p class="comment-form-comment">
+          <label for="comment">Comment <span class="required">*</span></label>
+          <textarea id="comment" name="comment" cols="45" rows="8" maxlength="65525" required></textarea>
+        </p>
+
+        <p class="comment-form-author">
+          <label for="author">Name <span class="required">*</span></label>
+          <input id="author" name="author" type="text" size="30" maxlength="245" autocomplete="name" required>
+        </p>
+
+        <p class="comment-form-email">
+          <label for="email">Email <span class="required">*</span></label>
+          <input id="email" name="email" type="email" size="30" maxlength="100" autocomplete="email" required>
+        </p>
+
+        <p class="comment-form-url">
+          <label for="url">Website</label>
+          <input id="url" name="url" type="url" size="30" maxlength="200" autocomplete="url">
+        </p>
+
+        <p class="comment-form-cookies-consent">
+          <input id="wp-comment-cookies-consent" name="wp-comment-cookies-consent" type="checkbox" value="yes">
+          <label for="wp-comment-cookies-consent">Save my info for next time.</label>
+        </p>
+
+        <p class="form-submit">
+          <input name="submit" type="submit" id="submit" class="submit" value="Post Comment">
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("click", function(e){
+
+  if(e.target.id !== "viewMoreComments") return;
+
+  const hiddenComments =
+    document.querySelectorAll(".hidden-comment");
+
+  [...hiddenComments]
+    .slice(0, 15)
+    .forEach(comment => {
+      comment.style.display = "";
+      comment.classList.remove("hidden-comment");
+    });
+
+  if(
+    document.querySelectorAll(".hidden-comment").length === 0
+  ){
+    e.target.closest(".view-more-wrap").remove();
+  }
+});
+  const postId = document.getElementById("post_id").value;
+  const slug = document.getElementById("slug").value;
+
+  const form = document.getElementById("comment-form");
+  const respond = document.getElementById("respond");
+  const respondContainer = document.getElementById("respond-container");
+  const cancelLink = document.getElementById("cancel-comment-reply-link");
+  const parentInput = document.getElementById("parent_id");
+  const respondTitle = document.getElementById("reply-title");
+  const mentionPrefix = document.getElementById("mention_prefix");
+  const commentField = document.getElementById("comment");
+  const commentList = document.getElementById("comment-list");
+  const title =
+    document.querySelector(".entry-title")
+      ?.textContent
+      ?.trim() || "";
+  const authorInput = document.getElementById("author");
+  const emailInput  = document.getElementById("email");
+  const saveCheckbox = document.getElementById("wp-comment-cookies-consent");
+
+  /* =========================
+     LOAD USER FROM LOCALSTORAGE
+  ========================= */
+  const savedUser = JSON.parse(localStorage.getItem("comment_user"));
+  if (savedUser) {
+    authorInput.value = savedUser.author || "";
+    emailInput.value  = savedUser.email || "";
+    saveCheckbox.checked = true;
+  }
+
+  /* =========================
+     LOAD COMMENTS
+  ========================= */
+  function loadComments() {
+    fetch(`/components/comment/load?post_id=${postId}`)
+      .then(r => r.text())
+      .then(html => {
+        commentList.innerHTML = html;
+      })
+      .catch(err => console.error("Load comments error:", err));
+  }
+
+  loadComments();
+
+  /* =========================
+     SUBMIT COMMENT
+  ========================= */
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+
+    const commentText = commentField.value.trim();
+    if (!commentText) return;
+
+    /* 🔥 LOCALSTORAGE SAVE / REMOVE */
+    if (saveCheckbox.checked) {
+      localStorage.setItem("comment_user", JSON.stringify({
+        author: authorInput.value.trim(),
+        email: emailInput.value.trim()
+      }));
+    } else {
+      localStorage.removeItem("comment_user");
+    }
+
+    const finalComment =
+      (mentionPrefix.value || "") + commentText;
+
+    const payload = new URLSearchParams({
+      post_id: postId,
+      slug: slug,
+      title: title,
+      url: window.location.pathname,
+
+      parent_id: parentInput.value || "0",
+      author: form.author.value.trim(),
+      email: form.email.value.trim(),
+      comment: finalComment
+    });
+    fetch("/components/comment/submit", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: payload.toString()
+    })
+    .then(r => r.text())
+    .then(res => {
+      if (res.trim() === "success") {
+        commentField.value = ""; // ⚠️ reset pura form nahi, taaki name/email na ude
+        parentInput.value = "0";
+        mentionPrefix.value = "";
+        respondContainer.appendChild(respond);
+        cancelLink.style.display = "none";
+        respondTitle.innerHTML =
+          'Leave a Reply <small><a rel="nofollow" id="cancel-comment-reply-link" href="javascript:void(0)" style="display:none;">Cancel reply</a></small>';
+        loadComments();
+      } else {
+        alert("Error: " + res);
+      }
+    })
+    .catch(err => console.error("Submit error:", err));
+  });
+
+  /* =========================
+     REPLY + CANCEL (DELEGATE)
+  ========================= */
+  document.addEventListener("click", e => {
+
+    if (e.target.classList.contains("comment-reply-link")) {
+      e.preventDefault();
+
+      const commentId = e.target.dataset.commentid;
+      const commentBox = document.getElementById(`comment-${commentId}`);
+      if (!commentBox) return;
+
+      const slot = commentBox.querySelector(".form-slot");
+      const authorName =
+        commentBox.querySelector(".fn")?.textContent.trim() || "";
+
+      parentInput.value = commentId;
+      mentionPrefix.value = `@${authorName} `;
+      slot.innerHTML = "";
+      slot.appendChild(respond);
+
+      respondTitle.innerHTML =
+        `Reply to ${authorName} <small><a rel="nofollow" id="cancel-comment-reply-link" href="javascript:void(0)">Cancel reply</a></small>`;
+      cancelLink.style.display = "";
+    }
+
+    if (e.target.id === "cancel-comment-reply-link") {
+      e.preventDefault();
+      parentInput.value = "0";
+      mentionPrefix.value = "";
+      respondContainer.appendChild(respond);
+      cancelLink.style.display = "none";
+      respondTitle.innerHTML =
+        'Leave a Reply <small><a rel="nofollow" id="cancel-comment-reply-link" href="javascript:void(0)" style="display:none;">Cancel reply</a></small>';
+    }
+  });
+
+});
+</script>
+
+<style>
+span.mention {
+  color: #867fb1;
+}
+
+.view-more-wrap{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:25px 0 15px;
+    border-top:1px solid rgba(255,255,255,.08);
+}
+
+.view-more-btn{
+    min-width:260px;
+    height:58px;
+    border:none;
+    border-radius:40px;
+
+    background:rgba(28, 50, 88, 0.85);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+
+    color:#dfe7f5;
+    font-size:18px;
+    font-weight:500;
+    letter-spacing:.3px;
+
+    cursor:pointer;
+    transition:all .25s ease;
+
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.12),
+      0 8px 25px rgba(0,0,0,.25);
+}
+
+.view-more-btn:hover{
+    transform:translateY(-2px);
+    background:rgba(35, 60, 105, 0.95);
+}
+
+.view-more-btn:active{
+    transform:scale(.98);
+}
+
+.hidden-comment{
+    display:none !important;
+}
+@media(max-width:768px){
+
+    .view-more-wrap{
+        padding:20px 0;
+    }
+
+    .view-more-btn{
+        width:80%;
+        max-width:320px;
+        height:56px;
+        font-size:17px;
+        border-radius:999px;
+    }
+}
+</style>

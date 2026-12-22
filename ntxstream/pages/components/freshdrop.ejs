@@ -1,0 +1,120 @@
+<section class="wdgt-home widget section watch_history_widget">
+
+  <header class="section-header">
+    <div class="rw alg-cr jst-sb">
+
+    <h3 class="section-title ">
+        <%= widget.title %>
+      </h3>
+
+
+
+    </div>
+  </header>
+
+  <!-- Swiper CSS -->
+  <link
+    rel="stylesheet"
+    href="/public/css/swiper-bundle.min.css"
+  >
+
+  <div class="swiper watch-history-swiper-container">
+    <div class="swiper-wrapper" aria-live="polite">
+
+      <% widget.items.forEach((item) => { %>
+
+        <div class="swiper-slide watch-history-swiper-slide">
+
+          <article class="post dfx fcl movies <%= item.categories?.map(c => 'cat-' + c).join(' ') || '' %>">
+
+            <div class="post-thumbnail">
+
+              <figure>
+                <img
+                  src="<%= item?.images?.poster || '' %>"
+                  alt="<%= item?.meta?.title || item?.title || 'Movie' %>"
+                  loading="lazy"
+                >
+              </figure>
+
+              <!-- 🔥 Fresh Drop Season -->
+              <% if (item.latestSeason) { %>
+                <span class="post-ql"
+                  style="background:rgba(0,0,0,.75);font-size:.65rem;padding:0 .5rem;border-radius:.2rem;">
+                  Season <%= item.latestSeason %>
+                </span>
+              <% } %>
+
+              <!-- 🔥 Fresh Drop Episode -->
+              <% if (item.latestEpisode) { %>
+                <span class="year">
+                  EP <%= item.latestEpisode %>
+                </span>
+              <% } %>
+
+              <span class="play fa-play"></span>
+
+            </div>
+
+            <header class="entry-header">
+
+              <h2 class="entry-title">
+                <%= item?.meta?.title || item?.title || 'Untitled' %>
+              </h2>
+
+              <div class="entry-meta">
+                <span class="vote">
+                  <span>TMDB</span>
+                  <%= item?.meta?.rating || 'N/A' %>
+                </span>
+              </div>
+
+            </header>
+
+            <!-- 🔥 episode pe redirect if available -->
+            <a
+              href="<%= item.latestEpisodeLink || item?.url || '#' %>"
+              class="lnk-blk">
+            </a>
+
+          </article>
+
+        </div>
+
+      <% }) %>
+
+    </div>
+  </div>
+
+  <!-- Swiper JS -->
+  <script src="/public/js/swiper-bundle.min.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      new Swiper(".watch-history-swiper-container", {
+        slidesPerView: 2,
+        spaceBetween: 12,
+        speed: 600,
+        grabCursor: true,
+
+        breakpoints: {
+          280: {
+            slidesPerView: 3.5
+          },
+          768: {
+            slidesPerView: 4.5
+          },
+          1024: {
+            slidesPerView: 5.5
+          },
+          1280: {
+            slidesPerView: 6.5
+          }
+        }
+      });
+
+    });
+  </script>
+
+</section>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <title><%= cast %> - Cast</title>
+  <%- include("./components/meta") %>
+</head>
+
+<body class="archive post-type-archive post-type-archive-movies wp-custom-logo wp-theme-torofilm side-right login-off">
+<div id="aa-wp" class="cont">
+
+  <%- include("./components/header") %>
+
+  <div class="bd">
+    <div class="dfxc">
+
+      <main class="main-site">
+        <section class="section movies">
+
+          <!-- HEADER -->
+          <header class="section-header">
+            <div class="rw alg-cr jst-sb">
+              <h1 class="section-title"><%= cast %></h1>
+            </div>
+
+            <!-- TABS -->
+            <ul class="aa-tbs cat-t">
+              <li>
+                <a href="/cast/<%= cast %>"
+                   class="<%= !type || type === 'all' ? 'on' : '' %>">
+                  All
+                </a>
+              </li>
+
+              <li>
+                <a href="/cast/<%= cast %>?type=movies"
+                   class="<%= type === 'movies' ? 'on' : '' %>">
+                  Movies
+                </a>
+              </li>
+
+              <li>
+                <a href="/cast/<%= cast %>?type=series"
+                   class="<%= type === 'series' ? 'on' : '' %>">
+                  Series
+                </a>
+              </li>
+            </ul>
+          </header>
+
+          <!-- CONTENT -->
+          <div class="aa-cn" id="aa-movies">
+            <div id="movies-a" class="aa-tb hdd on">
+
+              <% if (!items.length) { %>
+                <p style="padding:15px">No content found</p>
+              <% } else { %>
+
+              <ul class="post-lst rw sm rcl2 rcl3a rcl4b rcl3c rcl4d rcl6e">
+
+                <% items.forEach(item => { %>
+                  <li class="movies type-<%= item.type === 'series' ? 'series' : 'movies' %>">
+
+                    <article class="post dfx fcl movies">
+                      <header class="entry-header">
+                        <h2 class="entry-title">
+                          <%= item.meta?.title %>
+                        </h2>
+
+                        <% if (item.meta?.rating) { %>
+                          <div class="entry-meta">
+                            <span class="vote">
+                              <span>TMDB</span> <%= item.meta.rating %>
+                            </span>
+                          </div>
+                        <% } %>
+                      </header>
+
+                      <div class="post-thumbnail or-1">
+                        <figure>
+                          <img loading="lazy"
+                               src="<%= item.images?.poster %>"
+                               alt="<%= item.meta?.title %>">
+                        </figure>
+
+                        <span class="watch btn sm">
+                          View <%= item.type === 'series' ? 'Series' : 'Movie' %>
+                        </span>
+                        <span class="play fa-play"></span>
+                      </div>
+
+                      <a href="<%= item.url %>" class="lnk-blk"></a>
+                    </article>
+
+                  </li>
+                <% }) %>
+
+              </ul>
+              <% } %>
+
+            </div>
+          </div>
+          <% if (totalPages > 1) { %>
+
+          <nav class="navigation pagination">
+
+            <div class="nav-links">
+
+              <!-- PREV -->
+              <% if (page > 1) { %>
+
+                <a href="/cast/<%= cast.replace(/\s+/g,'-') %>?type=<%= type %>&page=<%= page - 1 %>">
+                  PREV
+                </a>
+
+              <% } %>
+
+              <%
+                let startPage = Math.max(1, page - 2);
+                let endPage = Math.min(totalPages, page + 2);
+
+                // START RANGE
+                if (page <= 3) {
+                  endPage = Math.min(5, totalPages);
+                }
+
+                // END RANGE
+                if (page >= totalPages - 2) {
+                  startPage = Math.max(1, totalPages - 4);
+                }
+              %>
+
+              <!-- FIRST PAGE -->
+              <% if (startPage > 1) { %>
+
+                <a class="page-link"
+                  href="/cast/<%= cast.replace(/\s+/g,'-') %>?type=<%= type %>&page=1">
+
+                  1
+
+                </a>
+
+              <% } %>
+
+              <!-- DYNAMIC PAGES -->
+              <% for (let i = startPage; i <= endPage; i++) { %>
+
+                <a class="page-link <%= page === i ? 'current' : '' %>"
+                  href="/cast/<%= cast.replace(/\s+/g,'-') %>?type=<%= type %>&page=<%= i %>">
+
+                  <%= i %>
+
+                </a>
+
+              <% } %>
+
+              <!-- LAST PAGE -->
+              <% if (endPage < totalPages) { %>
+
+                <a class="page-link"
+                  href="/cast/<%= cast.replace(/\s+/g,'-') %>?type=<%= type %>&page=<%= totalPages %>">
+
+                  <%= totalPages %>
+
+                </a>
+
+              <% } %>
+
+              <!-- NEXT -->
+              <% if (page < totalPages) { %>
+
+                <a href="/cast/<%= cast.replace(/\s+/g,'-') %>?type=<%= type %>&page=<%= page + 1 %>">
+                  NEXT
+                </a>
+
+              <% } %>
+
+            </div>
+
+          </nav>
+
+          <% } %>
+        </section>
+      </main>
+		<div class="bghd"><img loading="lazy" src="/public/img/Toonstream-Footer-wallpaper.webp"></div>
+		<div class="bgft"><img loading="lazy" src="/public/img/Darling-in-The-Franxxx.webp"></div>
+    
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+
+        <% if (adscode?.square1) { %>
+        <section class="wdgt-sidebar widget widget_block">
+          <%- adscode.square1 %>
+        </section>
+        <% } %>
+
+        <% if (adscode?.square2) { %>
+        <section class="wdgt-sidebar widget widget_block">
+          <%- adscode.square2 %>
+        </section>
+        <% } %>
+
+        <%- include("components/sidebar-random-series", { randomSeries }) %>
+
+        <% if (adscode?.square3) { %>
+        <section class="wdgt-sidebar widget widget_block">
+          <%- adscode.square3 %>
+        </section>
+        <% } %>
+
+        <%- include("components/sidebar-random-movies", { randomMovies }) %>
+
+      </aside>
+
+    </div>
+  </div>
+
+  <%- include("./components/footer") %>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+    <%- include("./components/common") %>
+
+    <main class="p-4 md:p-6">
+        <div class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Edit Movie</h1>
+            <p class="text-sm text-gray-400 mt-1">Editing "<%= item?.meta?.title || 'Untitled' %>"</p>
+        </div>
+
+        <input type="hidden" id="movieId" value="<%= item?._id || '' %>">
+        <input type="hidden" id="tmdbId" value="<%= item?.tmdb_id || '' %>">
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- LEFT COLUMN -->
+            <div class="flex-1 space-y-6">
+                <!-- Title + Permalink Card -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <input type="text" id="titleInput" value="<%= item?.meta?.title || '' %>" class="w-full text-2xl font-bold bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition">
+                    <div class="flex items-center gap-2 mt-3 text-sm text-gray-400">
+                        <span>Permalink:</span>
+                        <span class="text-indigo-400" id="permalinkDisplay"><%= item?.url || '/movies/untitled' %>/</span>
+                        <button id="editPermalinkBtn" class="text-indigo-400 hover:underline text-xs">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (added Quick Links) -->
+                <div class="flex flex-wrap gap-3">
+                    <button id="viewEpisodesBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700 transition">View Links</button>
+                    <button id="quickLinksBtn" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                        Quick Links
+                    </button>
+                </div>
+
+                <!-- TinyMCE Content -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Content / Synopsis</label>
+                    <textarea id="full-editor" rows="8"><%= item?.meta?.story || '' %></textarea>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <h3 class="text-white font-semibold mb-4">Additional Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div><label class="block text-sm text-gray-400 mb-1">Original Name</label><input type="text" id="originalName" value="<%= item?.meta?.original_name || item?.meta?.title || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Status</label><select id="statusSelect" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"><option <%= item?.meta?.status === 'Released' ? 'selected' : '' %>>Released</option><option <%= item?.meta?.status === 'In Production' ? 'selected' : '' %>>In Production</option><option <%= item?.meta?.status === 'Post Production' ? 'selected' : '' %>>Post Production</option><option <%= item?.meta?.status === 'Canceled' ? 'selected' : '' %>>Canceled</option></select></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Runtime (minutes)</label><input type="number" id="runtimeInput" value="<%= parseInt(item?.meta?.running_time) || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Year</label><input type="text" id="yearInput" value="<%= item?.meta?.year || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Languages</label><input type="text" id="languagesInput" value="<%= item?.meta?.languages || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Rating</label><input type="number" step="0.1" min="0" max="10" id="ratingInput" value="<%= item?.meta?.rating || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div class="md:col-span-2"><label class="block text-sm text-gray-400 mb-1">Trailer (YouTube embed URL)</label><input type="text" id="trailerInput" value="<%= item?.trailer || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"><% if (item?.trailer) { %><div class="mt-3"><iframe width="100%" height="200" src="<%= item.trailer %>" frameborder="0" allowfullscreen></iframe></div><% } %></div>
+                    </div>
+                </div>
+
+            
+
+                <!-- IMAGES SECTION -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <h3 class="text-white font-semibold mb-4">Images</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">Poster URL</label>
+                            <div class="relative">
+                                <input type="text" id="posterInput" value="<%= item?.images?.poster || '' %>" placeholder="https://..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500">
+                                <button id="clearPoster" class="absolute right-3 top-2.5 text-gray-400 hover:text-white hidden">✕</button>
+                            </div>
+                            <div class="mt-3 relative">
+                                <img id="posterPreview" src="<%= item?.images?.poster || '' %>" class="w-32 h-48 object-cover rounded-lg border border-gray-700 <%= !item?.images?.poster ? 'hidden' : '' %>" onerror="this.onerror=null; this.src='https://placehold.co/400x600/1f2937/4b5563?text=Invalid+URL'">
+                                <div id="posterLoading" class="absolute inset-0 flex items-center justify-center bg-gray-800/50 rounded-lg hidden"><div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>
+                                <div id="posterPlaceholder" class="w-32 h-48 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center text-gray-500 text-xs <%= item?.images?.poster ? 'hidden' : '' %>">No preview</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">Backdrop URL</label>
+                            <div class="relative">
+                                <input type="text" id="backdropInput" value="<%= item?.images?.backdrop || '' %>" placeholder="https://..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500">
+                                <button id="clearBackdrop" class="absolute right-3 top-2.5 text-gray-400 hover:text-white hidden">✕</button>
+                            </div>
+                            <div class="mt-3 relative">
+                                <img id="backdropPreview" src="<%= item?.images?.backdrop || '' %>" class="w-full h-32 object-cover rounded-lg border border-gray-700 <%= !item?.images?.backdrop ? 'hidden' : '' %>" onerror="this.onerror=null; this.src='https://placehold.co/1200x400/1f2937/4b5563?text=Invalid+URL'">
+                                <div id="backdropLoading" class="absolute inset-0 flex items-center justify-center bg-gray-800/50 rounded-lg hidden"><div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>
+                                <div id="backdropPlaceholder" class="w-full h-32 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center text-gray-500 text-xs <%= item?.images?.backdrop ? 'hidden' : '' %>">No preview</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR (unchanged) -->
+            <div class="w-full lg:w-80 space-y-6">
+                <!-- PUBLISH BOX -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="publishContent">
+                        <h3 class="text-white font-semibold">Publish</h3>
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                    <div id="publishContent" class="p-4 space-y-4">
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Status:</span><span class="text-white"><%= item?.meta?.status || 'Draft' %></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Visibility:</span><span class="text-white">Public</span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Type:</span><span class="text-white"><%= item?.type || 'movie' %></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">TMDB ID:</span><span class="text-white"><%= item?.tmdb_id || 'N/A' %></span></div>
+                        <div class="flex justify-between text-sm">
+                        <span class="text-gray-400">Created:</span>
+                        <input
+                            type="date"
+                            name="created_at"
+                            value="<%= item?.created_at ? new Date(item.created_at).toISOString().split('T')[0] : '' %>"
+                            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm w-40"
+                        >
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">Updated:</span>
+                        <input
+                            type="date"
+                            name="updated_at"
+                            value="<%= item?.updated_at ? new Date(item.updated_at).toISOString().split('T')[0] : '' %>"
+                            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm w-40"
+                        >
+                    </div>
+
+                    <div class="flex gap-2 pt-2">
+                        <button id="updateBtn" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-500">
+                            Save Changes
+                        </button>
+
+                        <% if (user && user.role !== "author") { %>
+                        <button id="deleteBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-rose-400 hover:bg-gray-700">
+                            Move to Trash
+                        </button>
+                        <% } %>
+                    </div>
+
+                    <button id="immediateBtn" class="w-full mt-2 px-4 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-sm font-medium hover:bg-emerald-600/30">
+                        Immediate Publish
+                    </button>
+                </div></div>
+
+                <!-- CATEGORIES (Genres) -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="categoriesContent">
+                        <h3 class="text-white font-semibold">Categories / Genres</h3>
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+
+                    <div id="categoriesContent" class="p-4 space-y-2 max-h-80 overflow-y-auto">
+                        <% if (typeof genres !== 'undefined' && genres.length > 0) { %>
+
+                            <%
+                            const selectedGenres = (item?.meta?.genres || [])
+                                .map(x => x.trim().toLowerCase());
+
+                            const sortedGenres = [...genres].sort((a, b) => {
+                                const aSelected = selectedGenres.includes(a.name.trim().toLowerCase());
+                                const bSelected = selectedGenres.includes(b.name.trim().toLowerCase());
+
+                                if (aSelected && !bSelected) return -1;
+                                if (!aSelected && bSelected) return 1;
+
+                                return a.name.localeCompare(b.name);
+                            });
+                            %>
+
+                            <% sortedGenres.forEach(g => { %>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-800/50 p-1 rounded">
+                                    <input
+                                        type="checkbox"
+                                        class="rounded bg-gray-800 border-gray-600 text-indigo-600 genre-checkbox"
+                                        value="<%= g.name %>"
+                                        <%= selectedGenres.includes(g.name.trim().toLowerCase()) ? 'checked' : '' %>>
+                                    <span class="text-gray-300"><%= g.name %></span>
+                                </label>
+                            <% }) %>
+
+                        <% } else { %>
+                            <p class="text-gray-500 text-sm">Loading genres...</p>
+                        <% } %>
+
+                        <button id="addNewGenreBtn" class="text-indigo-400 text-xs mt-2 hover:underline w-full text-left">
+                            + Add New Category
+                        </button>
+                    </div>
+                    
+                </div>
+
+                <!-- PUSH NOTIFICATION -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="pushContent">
+                        <h3 class="text-white font-semibold">📢 Push Notification</h3>
+
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+
+                    <div id="pushContent" class="p-4 space-y-4">
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Title
+                            </label>
+
+                            <input
+                                id="pushTitle"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="pushBody"
+                                rows="3"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                URL
+                            </label>
+
+                            <input
+                                id="pushUrl"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Image
+                            </label>
+
+                            <input
+                                id="pushImage"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+
+                            <img
+                                id="pushPreview"
+                                class="mt-3 rounded-lg border border-gray-700 w-full h-32 object-cover hidden">
+                        </div>
+
+                        <button
+                            id="confirmPush"
+                            class="w-full px-4 py-2 bg-blue-600 rounded-lg text-white font-medium hover:bg-blue-500">
+                            🚀 Send Push Notification
+                        </button>
+
+                    </div>
+
+                </div>
+                <!-- TAGS -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="tagsContent"><h3 class="text-white font-semibold">Tags</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="tagsContent" class="p-4"><div class="flex flex-wrap gap-2 mb-3 max-h-40 overflow-y-auto" id="tagsContainer"><% if (item?.meta?.tags && item.meta.tags.length > 0) { %><% item.meta.tags.forEach(tag => { %><span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1"><%= tag %> <button class="hover:text-rose-400 tag-remove">×</button></span><% }) %><% } %></div><div class="flex gap-2"><input type="text" id="tagInput" placeholder="Add tag..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="addTagBtn" class="px-3 py-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Add</button></div></div>
+                </div>
+
+                <!-- CAST -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="castContent"><h3 class="text-white font-semibold">Cast</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="castContent" class="p-4"><div class="flex flex-wrap gap-2 mb-3 max-h-40 overflow-y-auto" id="castContainer"><% if (item?.meta?.cast && item.meta.cast.length > 0) { %><% item.meta.cast.forEach(actor => { %><span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1"><%= actor %> <button class="hover:text-rose-400 cast-remove">×</button></span><% }) %><% } %></div><div class="flex gap-2"><input type="text" id="castInput" placeholder="Add cast member..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="addCastBtn" class="px-3 py-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Add</button></div></div>
+                </div>
+
+                <!-- DIRECTOR -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="directorContent"><h3 class="text-white font-semibold">Director</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="directorContent" class="p-4"><div class="flex flex-wrap gap-2 mb-3 max-h-40 overflow-y-auto" id="directorContainer"><% if (item?.meta?.director && item.meta.director.length > 0) { %><% item.meta.director.forEach(dir => { %><span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1"><%= dir %> <button class="hover:text-rose-400 director-remove">×</button></span><% }) %><% } %></div><div class="flex gap-2"><input type="text" id="directorInput" placeholder="Add director..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="addDirectorBtn" class="px-3 py-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Add</button></div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALS -->
+    <!-- Quick Links Modal (adapted for movies) with Overwrite Feature -->
+    <div id="quickLinksModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-xl w-full max-w-2xl p-6 border border-gray-700">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-white">Quick Links</h2>
+                <button id="closeQuickLinksModal" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div class="space-y-4">
+                <div class="bg-gray-800 p-3 rounded-lg text-yellow-300 text-sm">
+                    ⚠️ Add one link per line. They will be added as new sources with the selected options.
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="text-sm text-gray-400">Type</label>
+                        <select id="quickLinkType" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                            <option value="stream">Stream</option>
+                            <option value="download">Download</option>
+                            <option value="embed">Embed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Language</label>
+                        <select id="quickLinkLanguage" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2"></select>
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Quality</label>
+                        <select id="quickLinkQuality" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                            <option value="1080p">1080p</option>
+                            <option value="720p">720p</option>
+                            <option value="480p">480p</option>
+                            <option value="4K">4K</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-400">Links (one per line)</label>
+                    <textarea id="quickLinksTextarea" rows="6" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="https://..."></textarea>
+                </div>
+                <!-- Overwrite Links Feature -->
+                <div class="flex items-center gap-2 bg-gray-800/50 p-2 rounded-lg">
+                    <input type="checkbox" id="overwriteLinksCheckbox" class="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500">
+                    <label for="overwriteLinksCheckbox" class="text-sm text-gray-300">Overwrite existing links (replace current sources for this movie)</label>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button id="cancelQuickLinks" class="px-4 py-2 bg-gray-700 rounded-lg">Cancel</button>
+                    <button id="saveQuickLinks" class="px-4 py-2 bg-indigo-600 rounded-lg">Add Links</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="permalinkModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50"><div class="bg-gray-900 rounded-xl w-full max-w-md p-6 border border-gray-700"><h3 class="text-white text-lg mb-4">Edit Permalink</h3><input type="text" id="permalinkSlug" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="movie-slug"><p class="text-xs text-gray-400 mt-2">https://toonstream.dad/movies/<span id="slugPreview"></span>/</p><div class="flex justify-end gap-3 mt-4"><button id="cancelPermalink" class="px-3 py-1.5 bg-gray-700 rounded-lg">Cancel</button><button id="savePermalink" class="px-3 py-1.5 bg-indigo-600 rounded-lg">Save</button></div></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+    <script>
+    (async function() {
+        const movieId = document.getElementById('movieId')?.value;
+        const tmdbId = document.getElementById('tmdbId')?.value;
+        let movieData = <%- JSON.stringify(item || {}) %>;
+        const pushTitle = document.getElementById("pushTitle");
+        const pushBody = document.getElementById("pushBody");
+        const pushUrl = document.getElementById("pushUrl");
+        const pushImage = document.getElementById("pushImage");
+        const pushPreview = document.getElementById("pushPreview");
+
+        function fillPushNotification() {
+
+            if (!pushTitle) return;
+
+            pushTitle.value =
+                `🎬 <%= item?.meta?.original_name || item?.meta?.title || "" %> Watch/Download`;
+
+            const langs =
+                document.getElementById("languagesInput")?.value ||
+                movieData?.meta?.languages ||
+                "Multi";
+
+            pushBody.value = `${langs} • Added ✅`;
+
+            pushImage.value =
+                movieData?.images?.poster ||
+                movieData?.images?.backdrop ||
+                document.getElementById("posterInput")?.value ||
+                document.getElementById("backdropInput")?.value ||
+                "";
+
+            let url = (movieData.url || "").trim();
+
+            if (url) {
+
+                if (/^https?:\/\//i.test(url)) {
+                    url = url.replace(/^https?:\/\/[^/]+/i, "https://toon-stream.site");
+                } else if (url.startsWith("/")) {
+                    url = "https://toon-stream.site" + url;
+                } else {
+                    url = "https://toon-stream.site/" + url;
+                }
+
+            } else {
+
+                const slug = (movieData.url || "")
+                    .replace(/^\/movies\//, "")
+                    .replace(/\/$/, "");
+
+                url = `https://toon-stream.site/movies/${slug}/`;
+            }
+
+            pushUrl.value = url;
+
+            updatePushPreview();
+        }
+
+        function updatePushPreview() {
+
+            const url = pushImage.value.trim();
+
+            if (!url) {
+                pushPreview.classList.add("hidden");
+                pushPreview.removeAttribute("src");
+                return;
+            }
+
+            const img = new Image();
+
+            img.onload = () => {
+                pushPreview.src = url;
+                pushPreview.classList.remove("hidden");
+            };
+
+            img.onerror = () => {
+                pushPreview.classList.add("hidden");
+            };
+
+            img.src = url;
+        }
+
+        fillPushNotification();
+
+        pushImage.addEventListener("input", updatePushPreview);
+
+        document.getElementById("titleInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("languagesInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("posterInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("backdropInput")?.addEventListener("input", fillPushNotification);
+
+document.getElementById("confirmPush")?.addEventListener("click", async () => {
+
+    const btn = document.getElementById("confirmPush");
+
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+
+    try {
+
+        const res = await fetch("/push/send", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title: pushTitle.value.trim(),
+                body: pushBody.value.trim(),
+                url: pushUrl.value.trim(),
+                image: pushImage.value.trim()
+            })
+        });
+
+        const json = await res.json();
+
+        if (!json.success) {
+            alert(json.error || "Push failed");
+        }
+
+    } catch (err) {
+
+        alert(err.message);
+
+    } finally {
+
+        btn.disabled = false;
+        btn.textContent = "🚀 Send Push Notification";
+
+    }
+
+});
+        /* =========================
+           LANGUAGES API
+        ========================= */
+
+        let LANGUAGES = [];
+
+        async function loadLanguages() {
+
+            try {
+
+                const res = await fetch(
+                    '/languagess?limit=500'
+                );
+
+                const json = await res.json();
+
+                if (json.success) {
+
+                    LANGUAGES =
+                        (json.data || [])
+                        .map(x => x.name);
+
+                    /* Multi first */
+                    LANGUAGES = [
+                        'Multi',
+                        ...LANGUAGES.filter(
+                            x => x !== 'Multi'
+                        )
+                    ];
+
+                }
+
+            } catch (err) {
+
+                console.error(
+                    'Language load failed',
+                    err
+                );
+
+                LANGUAGES = [
+                    'Multi'
+                ];
+            }
+        }
+
+        function languageOptions(selected = 'Multi') {
+
+            return LANGUAGES.map(l => `
+                <option
+                    value="${l}"
+                    ${l === selected ? 'selected' : ''}
+                >
+                    ${l}
+                </option>
+            `).join('');
+        }
+
+        function renderQuickLinkLanguages() {
+
+            const select =
+                document.getElementById(
+                    'quickLinkLanguage'
+                );
+
+            if (!select) return;
+
+            select.innerHTML =
+                languageOptions('Multi');
+        }
+        // Helper
+        function cleanArray(arr) { return [...new Set((arr || []).map(v => String(v).trim()).filter(Boolean))]; }
+
+        // TinyMCE
+        tinymce.init({ selector: '#full-editor', height: 500, menubar: true, plugins: ['advlist','autolink','lists','link','image','charmap','preview','anchor','searchreplace','visualblocks','code','fullscreen','insertdatetime','media','table','help','wordcount'], toolbar: 'undo redo | blocks | bold italic forecolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media | removeformat | help', skin: 'oxide-dark', content_css: 'dark', branding: false });
+
+        // Sidebar toggle
+        document.querySelectorAll('.toggle-sidebar').forEach(btn => { btn.addEventListener('click', function() { const target = document.getElementById(this.dataset.target); if(target) { target.classList.toggle('hidden'); const icon = this.querySelector('.toggle-icon'); if(icon) icon.style.transform = target.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)'; } }); });
+
+        // Image preview with auto-save (poster/backdrop)
+        function setupImagePreview(inputId, previewId, loadingId, placeholderId, clearBtnId, patchEndpoint) {
+            const input = document.getElementById(inputId), preview = document.getElementById(previewId), loading = document.getElementById(loadingId), placeholder = document.getElementById(placeholderId), clearBtn = document.getElementById(clearBtnId);
+            if(!input) return;
+            function updatePreview(url) { const val = url?.trim(); if(!val) { preview.classList.add('hidden'); if(placeholder) placeholder.classList.remove('hidden'); preview.src = ''; if(clearBtn) clearBtn.classList.add('hidden'); return; } if(loading) loading.classList.remove('hidden'); preview.classList.add('hidden'); if(placeholder) placeholder.classList.add('hidden'); const img = new Image(); img.onload = () => { preview.src = val; preview.classList.remove('hidden'); if(placeholder) placeholder.classList.add('hidden'); if(loading) loading.classList.add('hidden'); }; img.onerror = () => { preview.src = 'https://placehold.co/400x600/1f2937/4b5563?text=Invalid+URL'; preview.classList.remove('hidden'); if(placeholder) placeholder.classList.add('hidden'); if(loading) loading.classList.add('hidden'); }; img.src = val; if(clearBtn) clearBtn.classList.toggle('hidden', !val); }
+            updatePreview(input.value);
+            let debounce; input.addEventListener('input', e => { clearTimeout(debounce); debounce = setTimeout(() => { updatePreview(e.target.value); if(movieId && patchEndpoint) fetch(`/movies/${movieId}/${patchEndpoint}`, { method: 'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ [patchEndpoint === 'poster' ? 'poster' : 'backdrop']: e.target.value }) }).catch(console.error); }, 500); });
+            if(clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; updatePreview(''); input.focus(); });
+        }
+        setupImagePreview('posterInput','posterPreview','posterLoading','posterPlaceholder','clearPoster','poster');
+        setupImagePreview('backdropInput','backdropPreview','backdropLoading','backdropPlaceholder','clearBackdrop','backdrop');
+
+        // Sources management (simple URLs)
+        function addSourceRow(url = '', language = 'Hindi-Eng', quality = '1080p', type = 'stream') {
+            const container = document.getElementById('sourcesContainer');
+            const emptyMsg = container.querySelector('.text-gray-500.text-center');
+            if (emptyMsg) emptyMsg.remove();
+            const div = document.createElement('div');
+            div.className = 'source-item flex gap-2 items-center';
+            // We'll store the metadata in data attributes for future reference (optional)
+            div.innerHTML = `
+                <input type="text" class="source-url w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" value="${escapeHtml(url)}" placeholder="https://...">
+                <button type="button" class="remove-source-btn text-gray-400 hover:text-red-400 p-1">✕</button>
+            `;
+            // Store metadata as data attributes if needed (not used elsewhere)
+            div.dataset.language = language;
+            div.dataset.quality = quality;
+            div.dataset.type = type;
+            container.appendChild(div);
+            div.querySelector('.remove-source-btn').addEventListener('click', () => div.remove());
+        }
+    
+        document.getElementById('addSourceBtn')?.addEventListener('click', () => addSourceRow(''));
+        document.querySelectorAll('.remove-source-btn').forEach(btn => {
+            btn.addEventListener('click', function() { this.closest('.source-item').remove(); });
+        });
+        document.getElementById('immediateBtn')?.addEventListener('click', async () => {
+
+            const now = new Date()
+                .toISOString()
+                .split('T')[0];
+
+            const createdInput =
+                document.querySelector('[name="created_at"]');
+
+            const updatedInput =
+                document.querySelector('[name="updated_at"]');
+
+            if (createdInput) createdInput.value = now;
+            if (updatedInput) updatedInput.value = now;
+
+            await updateMovie();
+        });
+                // Collect form data - IMPORTANT: Convert sources URLs to links array (backend expects links)
+        function collectFormData() {
+            const sourceRows = document.querySelectorAll('.source-item');
+
+            const sources = [];
+
+            sourceRows.forEach(row => {
+                const input = row.querySelector('.source-url');
+
+                if (input && input.value.trim()) {
+                    sources.push({
+                        url: input.value.trim(),
+                        language: row.dataset.language || 'Hindi-Eng',
+                        quality: row.dataset.quality || '1080p',
+                        type: row.dataset.type || 'stream'
+                    });
+                }
+            });
+
+                const payload = {
+                    created_at:
+                        document.querySelector('[name="created_at"]')?.value || '',
+
+                    updated_at:
+                        document.querySelector('[name="updated_at"]')?.value || '',
+
+                    meta: {                
+                        title: document.getElementById('titleInput')?.value || '',
+                        original_name: document.getElementById('originalName')?.value || '',
+                        story: tinymce.activeEditor?.getContent() || '',
+                        genres: Array.from(document.querySelectorAll('.genre-checkbox:checked')).map(cb => cb.value),
+                        tags: Array.from(document.querySelectorAll('#tagsContainer span')).map(s => s.textContent.replace('×','').trim()).filter(Boolean),
+                        cast: Array.from(document.querySelectorAll('#castContainer span')).map(s => s.textContent.replace('×','').trim()).filter(Boolean),
+                        director: Array.from(document.querySelectorAll('#directorContainer span')).map(s => s.textContent.replace('×','').trim()).filter(Boolean),
+                        status: document.getElementById('statusSelect')?.value || 'Released',
+                        running_time: (document.getElementById('runtimeInput')?.value || '') + 'min',
+                        year: document.getElementById('yearInput')?.value || '',
+                        languages: document.getElementById('languagesInput')?.value || '',
+                        rating: parseFloat(document.getElementById('ratingInput')?.value) || 0
+                    },
+
+                    trailer: document.getElementById('trailerInput')?.value || '',
+
+                    images: {
+                        poster: document.getElementById('posterInput')?.value || '',
+                        backdrop: document.getElementById('backdropInput')?.value || ''
+                    }
+                };
+
+                /* sources tab present ho aur data ho tabhi send karo */
+                if (sources.length > 0) {
+                    payload.sources = sources;
+                }
+
+                return payload;
+        }
+
+        // Update movie (save)
+        async function updateMovie() {
+            const data = collectFormData();
+            try {
+                let url, method;
+                if(movieId && movieId !== 'undefined' && movieId !== '') {
+                    url = `/movies/${movieId}`;
+                    method = 'PATCH';
+                }
+                else { url = '/movies/save'; method = 'POST'; }
+                const res = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+                const result = await res.json();
+                if(result.success) { alert('Movie updated successfully!'); if(result.id && !movieId) window.location.href = `/movies/${result.id}`; else location.reload(); }
+                else alert('Failed: ' + (result.error || 'Unknown error'));
+            } catch(err) { alert('Error: ' + err.message); }
+        }
+
+        // Delete movie
+        async function deleteMovie() { if(!movieId) return; if(confirm('Permanently delete this movie? This cannot be undone.')) { try { const res = await fetch(`/movies/${movieId}`, { method:'DELETE' }); const result = await res.json(); if(result.success) { alert('Movie deleted.'); window.location.href = '/dashboard'; } else alert('Delete failed.'); } catch(e) { alert('Error: '+e.message); } } }
+
+        // Permalink edit
+        const permalinkModal = document.getElementById('permalinkModal');
+        const editPermalinkBtn = document.getElementById('editPermalinkBtn');
+        const savePermalinkBtn = document.getElementById('savePermalink');
+        const cancelPermalinkBtn = document.getElementById('cancelPermalink');
+        const permalinkSlug = document.getElementById('permalinkSlug');
+        const slugPreview = document.getElementById('slugPreview');
+        if(editPermalinkBtn) {
+            editPermalinkBtn.addEventListener('click', () => {
+                const currentUrl = document.getElementById('permalinkDisplay')?.innerText || '';
+                const slugMatch = currentUrl.match(/\/movies\/(.+?)\/?$/);
+                const currentSlug = slugMatch ? slugMatch[1] : '';
+                if(permalinkSlug) { permalinkSlug.value = currentSlug; if(slugPreview) slugPreview.innerText = currentSlug; }
+                permalinkModal?.classList.remove('hidden');
+            });
+            if(permalinkSlug) permalinkSlug.addEventListener('input', () => { if(slugPreview) slugPreview.innerText = permalinkSlug.value; });
+            if(savePermalinkBtn) savePermalinkBtn.addEventListener('click', async () => { if(!movieId) return alert('Save movie first'); const slug = permalinkSlug.value.trim(); if(!slug) return alert('Slug required'); try { const res = await fetch(`/movies/${movieId}/permalink`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ slug }) }); const result = await res.json(); if(result.success) { document.getElementById('permalinkDisplay').innerText = result.url + '/'; alert('Permalink updated'); permalinkModal.classList.add('hidden'); } else alert('Failed: '+result.error); } catch(e) { alert(e.message); } });
+            if(cancelPermalinkBtn) cancelPermalinkBtn.addEventListener('click', () => permalinkModal.classList.add('hidden'));
+        }
+
+        // ---------- QUICK LINKS (for movies) with Overwrite Feature ----------
+        const quickModal = document.getElementById('quickLinksModal');
+        document.getElementById('quickLinksBtn')?.addEventListener('click', () => quickModal?.classList.remove('hidden'));
+        document.getElementById('closeQuickLinksModal')?.addEventListener('click', () => quickModal?.classList.add('hidden'));
+        document.getElementById('cancelQuickLinks')?.addEventListener('click', () => quickModal?.classList.add('hidden'));
+
+        document.getElementById('saveQuickLinks')?.addEventListener('click', async () => {
+            const language = document.getElementById('quickLinkLanguage').value;
+            const quality = document.getElementById('quickLinkQuality').value;
+            const type = document.getElementById('quickLinkType').value;
+            const overwrite = document.getElementById('overwriteLinksCheckbox')?.checked || false;
+
+            const textarea = document.getElementById('quickLinksTextarea');
+
+            const urls = textarea.value
+                .split('\n')
+                .map(x => x.trim())
+                .filter(x => x);
+
+            if (!urls.length) {
+                return alert("No links found");
+            }
+
+            try {
+                const res = await fetch(`/movies/${movieId}/quick-links`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        urls,
+                        language,
+                        quality,
+                        type,
+                        overwrite
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(`${data.added} links added (Overwrite: ${overwrite ? 'ON' : 'OFF'})`);
+                    location.reload();
+                } else {
+                    alert(data.error || "Failed");
+                }
+
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Tags, Cast, Director (local)
+        function addItem(text, containerId, removeClass) { if(!text) return; const container = document.getElementById(containerId); if(!container) return; const span = document.createElement('span'); span.className = 'bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1'; span.innerHTML = `${text} <button class="hover:text-rose-400 ${removeClass}">×</button>`; span.querySelector('button').addEventListener('click', () => span.remove()); container.appendChild(span); }
+        document.getElementById('addTagBtn')?.addEventListener('click', () => { const inp = document.getElementById('tagInput'); if(inp?.value.trim()) { addItem(inp.value.trim(), 'tagsContainer', 'tag-remove'); inp.value = ''; } });
+        document.getElementById('addCastBtn')?.addEventListener('click', () => { const inp = document.getElementById('castInput'); if(inp?.value.trim()) { addItem(inp.value.trim(), 'castContainer', 'cast-remove'); inp.value = ''; } });
+        document.getElementById('addDirectorBtn')?.addEventListener('click', () => { const inp = document.getElementById('directorInput'); if(inp?.value.trim()) { addItem(inp.value.trim(), 'directorContainer', 'director-remove'); inp.value = ''; } });
+        document.getElementById('tagInput')?.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('addTagBtn')?.click(); } });
+        document.getElementById('castInput')?.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('addCastBtn')?.click(); } });
+        document.getElementById('directorInput')?.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('addDirectorBtn')?.click(); } });
+        document.querySelectorAll('.tag-remove, .cast-remove, .director-remove').forEach(btn => { btn.addEventListener('click', e => e.target.closest('span').remove()); });
+
+        // Buttons
+        document.getElementById('updateBtn')?.addEventListener('click', updateMovie);
+        document.getElementById('deleteBtn')?.addEventListener('click', deleteMovie);
+        document.getElementById('viewEpisodesBtn')?.addEventListener('click', () => {
+            if(movieId && movieId !== 'undefined' && movieId !== ''){
+                window.open(`/movie/${movieId}/links`, '_blank', 'noopener,noreferrer');
+            } else {
+                alert('Save movie first');
+            }
+        });
+
+        // Add new genre
+        document.getElementById("addNewGenreBtn")?.addEventListener("click", async () => { const name = prompt("Enter new category name:"); if(!name?.trim()) return; try { const res = await fetch("/editor/genres", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: name.trim() }) }); const result = await res.json(); if(result.success) location.reload(); else alert(result.error || "Failed"); } catch(e) { alert("Failed to add category"); } });
+
+        // Header datetime
+        function updateHeaderDateTime() { const now = new Date(); const hours = now.getHours(); const greeting = document.getElementById('greeting'); if(greeting) greeting.innerText = hours<12 ? 'Good Morning' : hours<18 ? 'Good Afternoon' : 'Good Evening'; const dt = document.getElementById('currentDateTime'); if(dt) dt.innerText = now.toLocaleString(); }
+        await loadLanguages();
+
+        renderQuickLinkLanguages();
+        updateHeaderDateTime(); setInterval(updateHeaderDateTime, 1000);
+
+        // Mobile sidebar
+        const sidebar = document.getElementById('sidebar'), overlay = document.getElementById('sidebarOverlay');
+        document.getElementById('menuToggle')?.addEventListener('click', () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); });
+        document.getElementById('closeSidebarMobile')?.addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+        if(overlay) overlay.addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+        if(window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+
+        function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+    })();
+    </script>
+</body>
+</html>

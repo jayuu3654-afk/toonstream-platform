@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+    <%- include("./components/common") %>
+
+    <main class="p-4 md:p-6">
+        <div class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-semibold text-white tracking-tight">Edit Series</h1>
+            <p class="text-sm text-gray-400 mt-1">Editing "<%= item?.meta?.title || 'Untitled' %>"</p>
+        </div>
+
+        <input type="hidden" id="seriesId" value="<%= item?._id || '' %>">
+        <input type="hidden" id="tmdbId" value="<%= item?.tmdb_id || '' %>">
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- LEFT COLUMN (unchanged) -->
+            <div class="flex-1 space-y-6">
+                <!-- Title + Permalink Card -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <input type="text" id="titleInput" value="<%= item?.meta?.title || '' %>" class="w-full text-2xl font-bold bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition">
+                    <div class="flex items-center gap-2 mt-3 text-sm text-gray-400">
+                        <span>Permalink:</span>
+                        <span class="text-indigo-400" id="permalinkDisplay"><%= item?.url || '/series/untitled' %>/</span>
+                        <button id="editPermalinkBtn" class="text-indigo-400 hover:underline text-xs">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-3">
+                    <button id="viewEpisodesBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-indigo-400 hover:bg-gray-700 transition">View Episodes</button>
+                    <button id="quicklinkBtn" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-500 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                        Quick link
+                    </button>
+                    <button id="fetchTmdbImagesBtn" class="px-4 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-sm font-medium hover:bg-emerald-600/30 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Fetch TMDB
+                    </button>
+                  
+                     <button id="addSeasonBtn" class="px-3 py-2 bg-red-600/20 text-red-400 border border-red-500/30 rounded-lg text-sm hover:bg-red-600/30 transition flex items-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                    Add Season 
+                                </button>
+                </div>
+
+                <!-- TinyMCE Content -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Content / Synopsis</label>
+                    <textarea id="full-editor" rows="8"><%= item?.meta?.story || '' %></textarea>
+                </div>
+
+                <!-- Additional Information -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <h3 class="text-white font-semibold mb-4">Additional Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div><label class="block text-sm text-gray-400 mb-1">Original Name</label><input type="text" id="originalName" value="<%= item?.meta?.original_name || item?.meta?.title || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Status</label><select id="statusSelect" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"><option <%= item?.meta?.status === 'Returning Series' ? 'selected' : '' %>>Returning Series</option><option <%= item?.meta?.status === 'In Production' ? 'selected' : '' %>>In Production</option><option <%= item?.meta?.status === 'Planned' ? 'selected' : '' %>>Planned</option><option <%= item?.meta?.status === 'Ended' ? 'selected' : '' %>>Ended</option><option <%= item?.meta?.status === 'Canceled' ? 'selected' : '' %>>Canceled</option></select></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Runtime (minutes)</label><input type="number" id="runtimeInput" value="<%= parseInt(item?.meta?.running_time) || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Year</label><input type="text" id="yearInput" value="<%= item?.meta?.year || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Languages</label><input type="text" id="languagesInput" value="<%= item?.meta?.languages || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div><label class="block text-sm text-gray-400 mb-1">Rating</label><input type="number" step="0.1" min="0" max="10" id="ratingInput" value="<%= item?.meta?.rating || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></div>
+                        <div class="md:col-span-2"><label class="block text-sm text-gray-400 mb-1">Trailer (YouTube embed URL)</label><input type="text" id="trailerInput" value="<%= item?.trailer || '' %>" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"><% if (item?.trailer) { %><div class="mt-3"><iframe width="100%" height="200" src="<%= item.trailer %>" frameborder="0" allowfullscreen></iframe></div><% } %></div>
+                    </div>
+                </div>
+
+                <!-- IMAGES SECTION -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                    <h3 class="text-white font-semibold mb-4">Images</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">Poster URL</label>
+                            <div class="relative">
+                                <input type="text" id="posterInput" value="<%= item?.images?.poster || '' %>" placeholder="https://..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500">
+                                <button id="clearPoster" class="absolute right-3 top-2.5 text-gray-400 hover:text-white hidden">✕</button>
+                            </div>
+                            <div class="mt-3 relative">
+                                <img id="posterPreview" src="<%= item?.images?.poster || '' %>" class="w-32 h-48 object-cover rounded-lg border border-gray-700 <%= !item?.images?.poster ? 'hidden' : '' %>" onerror="this.onerror=null; this.src='https://placehold.co/400x600/1f2937/4b5563?text=Invalid+URL'">
+                                <div id="posterLoading" class="absolute inset-0 flex items-center justify-center bg-gray-800/50 rounded-lg hidden"><div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>
+                                <div id="posterPlaceholder" class="w-32 h-48 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center text-gray-500 text-xs <%= item?.images?.poster ? 'hidden' : '' %>">No preview</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-2">Backdrop URL</label>
+                            <div class="relative">
+                                <input type="text" id="backdropInput" value="<%= item?.images?.backdrop || '' %>" placeholder="https://..." class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:ring-2 focus:ring-indigo-500">
+                                <button id="clearBackdrop" class="absolute right-3 top-2.5 text-gray-400 hover:text-white hidden">✕</button>
+                            </div>
+                            <div class="mt-3 relative">
+                                <img id="backdropPreview" src="<%= item?.images?.backdrop || '' %>" class="w-full h-32 object-cover rounded-lg border border-gray-700 <%= !item?.images?.backdrop ? 'hidden' : '' %>" onerror="this.onerror=null; this.src='https://placehold.co/1200x400/1f2937/4b5563?text=Invalid+URL'">
+                                <div id="backdropLoading" class="absolute inset-0 flex items-center justify-center bg-gray-800/50 rounded-lg hidden"><div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div></div>
+                                <div id="backdropPlaceholder" class="w-full h-32 bg-gray-800 rounded-lg border border-gray-700 flex items-center justify-center text-gray-500 text-xs <%= item?.images?.backdrop ? 'hidden' : '' %>">No preview</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDEBAR -->
+            <div class="w-full lg:w-80 space-y-6">
+                <!-- PUBLISH BOX with editable TMDB ID -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="publishContent">
+                        <h3 class="text-white font-semibold">Publish</h3>
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                    <div id="publishContent" class="p-4 space-y-4">
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Status:</span><span class="text-white"><%= item?.meta?.status || 'Draft' %></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Visibility:</span><span class="text-white">Public</span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Type:</span><span class="text-white"><%= item?.type || 'series' %></span></div>
+                        <!-- Editable TMDB ID -->
+                        <div class="flex justify-between text-sm items-center">
+                            <span class="text-gray-400">TMDB ID:</span>
+                            <input type="text" id="tmdbIdInput" value="<%= item?.tmdb_id || '' %>" placeholder="TMDB ID" class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-white text-sm w-28 focus:border-indigo-500">
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">Created:</span>
+                        <input
+                            type="date"
+                            name="created_at"
+                            value="<%= item?.created_at ? new Date(item.created_at).toISOString().split('T')[0] : '' %>"
+                            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm w-40"
+                        >
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">Updated:</span>
+                        <input
+                            type="date"
+                            name="updated_at"
+                            value="<%= item?.updated_at ? new Date(item.updated_at).toISOString().split('T')[0] : '' %>"
+                            class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm w-40"
+                        >
+                    </div>
+                      <div class="flex gap-2 pt-2">
+                            <button id="updateBtn" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-500">
+                                Save Changes
+                            </button>
+
+                            <% if (user && user.role !== "author") { %>
+                            <button id="deleteBtn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-rose-400 hover:bg-gray-700">
+                                Move to Trash
+                            </button>
+                            <% } %>
+                        </div>
+
+                        <% if (user && user.role !== "author") { %>
+                        <button id="immediateBtn" class="w-full mt-2 px-4 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-sm font-medium hover:bg-emerald-600/30">
+                             Immediate Publish
+                        </button>
+                        <% } %>
+                        
+                        
+                        
+                    </div>
+                </div>
+
+                <!-- CATEGORIES, TAGS, CAST -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="categoriesContent">
+                        <h3 class="text-white font-semibold">Categories / Genres</h3>
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+
+                    <div id="categoriesContent" class="p-4 space-y-2 max-h-80 overflow-y-auto">
+                        <% if (typeof genres !== 'undefined' && genres.length > 0) { %>
+
+                            <%
+                            const selectedGenres = (item?.meta?.genres || [])
+                                .map(x => x.trim().toLowerCase());
+
+                            const sortedGenres = [...genres].sort((a, b) => {
+                                const aChecked = selectedGenres.includes(a.name.trim().toLowerCase());
+                                const bChecked = selectedGenres.includes(b.name.trim().toLowerCase());
+
+                                if (aChecked && !bChecked) return -1;
+                                if (!aChecked && bChecked) return 1;
+
+                                return a.name.localeCompare(b.name);
+                            });
+                            %>
+
+                            <% sortedGenres.forEach(g => { %>
+                            <label class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-800/50 p-1 rounded">
+                                <input
+                                    type="checkbox"
+                                    class="rounded bg-gray-800 border-gray-600 text-indigo-600 genre-checkbox"
+                                    value="<%= g.name %>"
+                                    <%= selectedGenres.includes(g.name.trim().toLowerCase()) ? 'checked' : '' %>>
+                                <span class="text-gray-300"><%= g.name %></span>
+                            </label>
+                            <% }) %>
+
+                        <% } else { %>
+                            <p class="text-gray-500 text-sm">Loading genres...</p>
+                        <% } %>
+
+                        <button id="addNewGenreBtn" class="text-indigo-400 text-xs mt-2 hover:underline w-full text-left">
+                            + Add New Category
+                        </button>
+                    </div>
+                </div>
+                <!-- PUSH NOTIFICATION -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="pushContent">
+                        <h3 class="text-white font-semibold">📢 Push Notification</h3>
+
+                        <svg class="w-5 h-5 text-gray-400 toggle-icon"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+
+                    <div id="pushContent" class="p-4 space-y-4">
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Title
+                            </label>
+
+                            <input
+                                id="pushTitle"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="pushBody"
+                                rows="3"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                URL
+                            </label>
+
+                            <input
+                                id="pushUrl"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">
+                                Image
+                            </label>
+
+                            <input
+                                id="pushImage"
+                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white">
+
+                            <img
+                                id="pushPreview"
+                                class="mt-3 rounded-lg border border-gray-700 w-full h-32 object-cover hidden">
+                        </div>
+
+                        <button
+                            id="confirmPush"
+                            class="w-full px-4 py-2 bg-blue-600 rounded-lg text-white font-medium hover:bg-blue-500">
+                            🚀 Send Push Notification
+                        </button>
+
+                    </div>
+
+                </div>
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="tagsContent"><h3 class="text-white font-semibold">Tags</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="tagsContent" class="p-4"><div class="flex flex-wrap gap-2 mb-3 max-h-40 overflow-y-auto" id="tagsContainer"><% if (item?.meta?.tags && item.meta.tags.length > 0) { %><% item.meta.tags.forEach(tag => { %><span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1"><%= tag %> <button class="hover:text-rose-400 tag-remove">×</button></span><% }) %><% } %></div><div class="flex gap-2"><input type="text" id="tagInput" placeholder="Add tag..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="addTagBtn" class="px-3 py-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Add</button></div></div>
+                </div>
+
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="castContent"><h3 class="text-white font-semibold">Cast</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="castContent" class="p-4"><div class="flex flex-wrap gap-2 mb-3 max-h-40 overflow-y-auto" id="castContainer"><% if (item?.meta?.cast && item.meta.cast.length > 0) { %><% item.meta.cast.forEach(actor => { %><span class="bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1"><%= actor %> <button class="hover:text-rose-400 cast-remove">×</button></span><% }) %><% } %></div><div class="flex gap-2"><input type="text" id="castInput" placeholder="Add cast member..." class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"><button id="addCastBtn" class="px-3 py-1.5 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Add</button></div></div>
+                </div>
+
+                <!-- SEASONS INFO with Add/Delete Season buttons -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-800 cursor-pointer toggle-sidebar" data-target="seasonsContent"><h3 class="text-white font-semibold">Seasons Info</h3><svg class="w-5 h-5 text-gray-400 toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                    <div id="seasonsContent" class="p-4 space-y-3">
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Total Seasons:</span><span class="text-white"><%= item?.total_seasons || item?.meta?.total_seasons || '0' %></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-400">Total Episodes:</span><span class="text-white"><%= item?.meta?.total_episodes ?? item?.seasons?.reduce((sum,s)=>sum + (s?.episodes?.length ?? s?.total_episodes ?? 0),0) ?? 0 %></span></div>
+                        <div class="flex flex-col gap-2">
+                            <button id="manageEpisodesBtn" class="w-full px-3 py-2 bg-indigo-600/20 text-indigo-400 rounded-lg text-sm hover:bg-indigo-600/30">Manage Episodes</button>
+                            <div class="flex gap-2">
+                                <button id="addSeasonBtn" class="flex-1 px-3 py-2 bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-sm hover:bg-emerald-600/30 transition flex items-center justify-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                    Add
+                                </button>
+                                <button id="deleteSeasonBtn" class="flex-1 px-3 py-2 bg-rose-600/20 text-rose-400 border border-rose-500/30 rounded-lg text-sm hover:bg-rose-600/30 transition flex items-center justify-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Quick link Modal with Episode Range -->
+    <div id="quicklinkModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-xl w-full max-w-2xl p-6 border border-gray-700">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-white">Quick link - Episode Range</h2>
+                <button id="closeQuicklinkModal" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div class="space-y-4">
+                <div class="bg-gray-800 p-3 rounded-lg text-yellow-300 text-sm">
+                    ⚠️ Each line in the textarea will be assigned to consecutive episodes from Start to End. Blank lines are ignored.
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="text-sm text-gray-400">Season</label>
+                        <select id="quicklinkeason" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
+                            <option value="">Select season</option>
+                            <% if (item?.seasons && item.seasons.length > 0) { %>
+                                <% item.seasons.forEach(s => { %>
+                                <option value="<%= s.season %>">Season <%= s.season %></option>
+                                <% }) %>
+                            <% } %>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Start Episode</label>
+                        <input type="number" id="quicklinktartEpisode" min="1" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="e.g., 10">
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">End Episode</label>
+                        <input type="number" id="quickLinkEndEpisode" min="1" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="e.g., 12">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <div><label class="text-sm text-gray-400">Type</label><select id="quickLinkType" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2"><option value="stream">Stream</option><option value="download">Download</option><option value="embed">Embed</option></select></div>
+                    <div><label class="text-sm text-gray-400">Language</label><select id="quickLinkLanguage" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2"></select></div>
+                    <div><label class="text-sm text-gray-400">Quality</label><select id="quickLinkQuality" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2"><option value="1080p">1080p</option><option value="720p">720p</option><option value="480p">480p</option><option value="4K">4K</option></select></div>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-400">link (one per line)</label>
+                    <textarea id="quicklinkTextarea" rows="6" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="https://..."></textarea>
+                </div>
+                <!-- Overwrite Links Feature -->
+                <div class="flex items-center gap-2 bg-gray-800/50 p-2 rounded-lg">
+                    <input type="checkbox" id="overwriteLinksCheckbox" class="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500">
+                    <label for="overwriteLinksCheckbox" class="text-sm text-gray-300">Overwrite existing links (replace current sources for selected episodes)</label>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button id="cancelQuicklink" class="px-4 py-2 bg-gray-700 rounded-lg">Cancel</button>
+                    <button id="saveQuicklink" class="px-4 py-2 bg-indigo-600 rounded-lg">Save link</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- Add Season Modal -->
+<div id="addSeasonModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-gray-900 rounded-xl w-full max-w-md p-6 border border-gray-700">
+        <h3 class="text-white text-lg mb-4">Add New Season</h3>
+
+        <div class="space-y-4">
+
+            <!-- Season Number -->
+            <div>
+                <label class="text-sm text-gray-400 block mb-1">Season Number</label>
+                <input type="number" id="newSeasonNumber" min="0"
+                    class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                    placeholder="e.g., 5">
+            </div>
+
+            <!-- Episode Range -->
+            <div>
+                <label class="text-sm text-gray-400 block mb-1">Episodes Range</label>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- From -->
+                    <input type="number" id="episodeStart" min="1"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                        placeholder="From">
+
+                    <!-- To -->
+                    <input type="number" id="episodeEnd" min="1"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white"
+                        placeholder="To">
+                </div>
+
+                <p class="text-xs text-gray-500 mt-2">
+                    Example: 1 to 50
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex justify-end gap-3 mt-6">
+            <button id="cancelAddSeason" class="px-4 py-2 bg-gray-700 rounded-lg text-white">
+                Cancel
+            </button>
+
+            <button id="saveAddSeason" class="px-4 py-2 bg-indigo-600 rounded-lg text-white">
+                Add Season
+            </button>
+        </div>
+    </div>
+</div>
+
+    <!-- Delete Season Modal -->
+    <div id="deleteSeasonModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-xl w-full max-w-md p-6 border border-gray-700">
+            <h3 class="text-white text-lg mb-4">Delete Season</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-sm text-gray-400 block mb-1">Select Season to Delete</label>
+                    <select id="deleteSeasonSelect" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white">
+                        <option value="">Select a season</option>
+                        <% if (item?.seasons && item.seasons.length > 0) { %>
+                            <% item.seasons.forEach(s => { %>
+                            <option value="<%= s.season %>">Season <%= s.season %> (<%= s.episodes?.length || 0 %> episodes)</option>
+                            <% }) %>
+                        <% } %>
+                    </select>
+                </div>
+                <p class="text-xs text-rose-400">⚠️ This will permanently delete the season and all its episodes.</p>
+            </div>
+            <div class="flex justify-end gap-3 mt-6">
+                <button id="cancelDeleteSeason" class="px-4 py-2 bg-gray-700 rounded-lg">Cancel</button>
+                <button id="confirmDeleteSeason" class="px-4 py-2 bg-rose-600 rounded-lg">Delete Season</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permalink Modal -->
+    <div id="permalinkModal" class="modal-overlay hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50"><div class="bg-gray-900 rounded-xl w-full max-w-md p-6 border border-gray-700"><h3 class="text-white text-lg mb-4">Edit Permalink</h3><input type="text" id="permalinklug" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white" placeholder="series-slug"><p class="text-xs text-gray-400 mt-2">https://toonstream.dad/series/<span id="slugPreview"></span>/</p><div class="flex justify-end gap-3 mt-4"><button id="cancelPermalink" class="px-3 py-1.5 bg-gray-700 rounded-lg">Cancel</button><button id="savePermalink" class="px-3 py-1.5 bg-indigo-600 rounded-lg">Save</button></div></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+  <script>
+    (async function() {
+        const seriesId = document.getElementById('seriesId')?.value;
+        const tmdbIdHidden = document.getElementById('tmdbId');
+        const tmdbIdInput = document.getElementById('tmdbIdInput');
+        let seriesData = <%- JSON.stringify(item || {}) %>;
+        const SITE_BASE_URL = <%- JSON.stringify(process.env.SITE_URL || '') %>;
+        const pushTitle = document.getElementById("pushTitle");
+        const pushBody = document.getElementById("pushBody");
+        const pushUrl = document.getElementById("pushUrl");
+        const pushImage = document.getElementById("pushImage");
+        const pushPreview = document.getElementById("pushPreview");
+
+        function fillPushNotification() {
+
+            if (!pushTitle) return;
+
+            const seasons = [...(seriesData.seasons || [])]
+                .sort((a, b) => Number(b.season) - Number(a.season));
+
+            let lastSeason = null;
+            let ep = null;
+
+            for (const season of seasons) {
+
+                const episodes = [...(season.episodes || [])]
+                    .sort((a, b) => Number(b.episode) - Number(a.episode));
+
+                // 1. Latest episode having permalink
+                ep = episodes.find(e => (e.link || "").trim());
+
+                // 2. Otherwise latest episode having sources
+                if (!ep) {
+                    ep = episodes.find(e =>
+                        Array.isArray(e.sources) &&
+                        e.sources.length > 0
+                    );
+                }
+
+                // 3. Otherwise latest episode
+                if (!ep && episodes.length) {
+                    ep = episodes[0];
+                }
+
+                if (ep) {
+                    lastSeason = season;
+                    break;
+                }
+            }
+
+            if (!lastSeason || !ep) return;
+
+            pushTitle.value =
+                `🔥S${lastSeason.season}E${ep.episode} • <%= item?.meta?.original_name || item?.meta?.title || '' %>`;
+
+            pushBody.value =
+                `<%= item?.meta?.languages || '' %> • New Added ✅`;
+
+            pushImage.value =
+                ep.image ||
+                document.getElementById("posterInput").value ||
+                document.getElementById("backdropInput").value ||
+                "";
+
+            // URL
+            let url = (ep.link || "").trim();
+            
+            if (url) {
+                if (/^https?:\/\//i.test(url)) {
+                    url = url.replace(/^https?:\/\/[^/]+/i, SITE_BASE_URL);
+                } else if (url.startsWith("/")) {
+                    url = SITE_BASE_URL + url;
+                } else {
+                    url = SITE_BASE_URL + "/" + url;
+                }
+            } else {
+                const slug = (seriesData.url || "")
+                    .replace(/^\/series\//, "")
+                    .replace(/\/$/, "");
+            
+                url = `${SITE_BASE_URL}/episode/${slug}-${lastSeason.season}x${ep.episode}/`;
+            }
+            
+            pushUrl.value = url;
+            
+            updatePushPreview();
+        }
+
+        function updatePushPreview() {
+
+            const url = pushImage.value.trim();
+
+            if (!url) {
+                pushPreview.classList.add("hidden");
+                pushPreview.removeAttribute("src");
+                return;
+            }
+
+            const img = new Image();
+
+            img.onload = () => {
+                pushPreview.src = url;
+                pushPreview.classList.remove("hidden");
+            };
+
+            img.onerror = () => {
+                pushPreview.classList.add("hidden");
+            };
+
+            img.src = url;
+        }
+
+        fillPushNotification();
+
+        pushImage.addEventListener("input", updatePushPreview);
+
+        document.getElementById("titleInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("languagesInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("posterInput")?.addEventListener("input", fillPushNotification);
+        document.getElementById("backdropInput")?.addEventListener("input", fillPushNotification);
+
+        pushImage.addEventListener("input", () => {
+            pushPreview.src = pushImage.value;
+            pushPreview.classList.toggle("hidden", !pushImage.value);
+        });
+        document.getElementById("confirmPush")?.addEventListener("click", async () => {
+
+            const btn = document.getElementById("confirmPush");
+
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+
+            try {
+
+                const res = await fetch("/push/send", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        title: pushTitle.value.trim(),
+                        body: pushBody.value.trim(),
+                        url: pushUrl.value.trim(),
+                        image: pushImage.value.trim()
+                    })
+                });
+
+                const json = await res.json();
+
+                if (!json.success) {
+                    alert(json.error || "Push failed");
+                }
+
+            } catch (err) {
+
+                alert(err.message);
+
+            } finally {
+
+                btn.disabled = false;
+                btn.textContent = "🚀 Send Push Notification";
+
+            }
+
+        });
+        /* =========================
+           LANGUAGES API
+        ========================= */
+
+        let LANGUAGES = [];
+
+        /* fetch all languages */
+        async function loadLanguages() {
+
+            try {
+
+                const res = await fetch(
+                    '/languagess?limit=500'
+                );
+
+                const json = await res.json();
+
+                if (json.success) {
+
+                    LANGUAGES =
+                        (json.data || [])
+                        .map(x => x.name);
+
+                    /* Multi first */
+                    LANGUAGES = [
+                        'Multi',
+                        ...LANGUAGES.filter(
+                            x => x !== 'Multi'
+                        )
+                    ];
+
+                }
+
+            } catch (err) {
+
+                console.error(
+                    'Language load failed',
+                    err
+                );
+
+                LANGUAGES = [
+                    'Multi'
+                ];
+            }
+        }
+
+        /* generate options */
+        function languageOptions(
+            selected
+        ) {
+
+            if (
+                !selected ||
+                selected === '' ||
+                selected === 'undefined' ||
+                selected === 'null'
+            ) {
+                selected = 'Multi';
+            }
+
+            return LANGUAGES.map(l => `
+                <option
+                    value="${l}"
+                    ${l === selected ? 'selected' : ''}
+                >
+                    ${l}
+                </option>
+            `).join('');
+        }
+
+        /* render quick link dropdown */
+        function renderQuickLinkLanguages() {
+
+            const select =
+                document.getElementById(
+                    'quickLinkLanguage'
+                );
+
+            if (!select) return;
+
+            select.innerHTML =
+                languageOptions('Multi');
+        }
+
+        await loadLanguages();
+
+        renderQuickLinkLanguages();
+
+        // Sync TMDB ID input with hidden field
+        if (tmdbIdInput) {
+            tmdbIdInput.addEventListener('input', () => {
+                if (tmdbIdHidden) tmdbIdHidden.value = tmdbIdInput.value.trim();
+            });
+        }
+
+        // Helper: clean array
+        function cleanArray(arr) { return [...new Set((arr || []).map(v => String(v).trim()).filter(Boolean))]; }
+
+        // TinyMCE
+        tinymce.init({ selector: '#full-editor', height: 500, menubar: true, plugins: ['advlist','autolink','lists','link','image','charmap','preview','anchor','searchreplace','visualblocks','code','fullscreen','insertdatetime','media','table','help','wordcount'], toolbar: 'undo redo | blocks | bold italic forecolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media | removeformat | help', skin: 'oxide-dark', content_css: 'dark', branding: false });
+
+        // Sidebar toggle
+        document.querySelectorAll('.toggle-sidebar').forEach(btn => { btn.addEventListener('click', function() { const target = document.getElementById(this.dataset.target); if(target) { target.classList.toggle('hidden'); const icon = this.querySelector('.toggle-icon'); if(icon) icon.style.transform = target.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)'; } }); });
+
+        // Image preview
+        function setupImagePreview(inputId, previewId, loadingId, placeholderId, clearBtnId, patchEndpoint) {
+            const input = document.getElementById(inputId), preview = document.getElementById(previewId), loading = document.getElementById(loadingId), placeholder = document.getElementById(placeholderId), clearBtn = document.getElementById(clearBtnId);
+            if(!input) return;
+            function updatePreview(url) { const val = url?.trim(); if(!val) { preview.classList.add('hidden'); if(placeholder) placeholder.classList.remove('hidden'); preview.src = ''; if(clearBtn) clearBtn.classList.add('hidden'); return; } if(loading) loading.classList.remove('hidden'); preview.classList.add('hidden'); if(placeholder) placeholder.classList.add('hidden'); const img = new Image(); img.onload = () => { preview.src = val; preview.classList.remove('hidden'); if(placeholder) placeholder.classList.add('hidden'); if(loading) loading.classList.add('hidden'); }; img.onerror = () => { preview.src = 'https://placehold.co/400x600/1f2937/4b5563?text=Invalid+URL'; preview.classList.remove('hidden'); if(placeholder) placeholder.classList.add('hidden'); if(loading) loading.classList.add('hidden'); }; img.src = val; if(clearBtn) clearBtn.classList.toggle('hidden', !val); }
+            updatePreview(input.value);
+            let debounce; input.addEventListener('input', e => { clearTimeout(debounce); debounce = setTimeout(() => { updatePreview(e.target.value); if(seriesId && patchEndpoint) fetch(`/editor/${seriesId}/${patchEndpoint}`, { method: 'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ [patchEndpoint === 'poster' ? 'poster' : 'backdrop']: e.target.value }) }).catch(console.error); }, 500); });
+            if(clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; updatePreview(''); input.focus(); });
+        }
+        setupImagePreview('posterInput','posterPreview','posterLoading','posterPlaceholder','clearPoster','poster');
+        setupImagePreview('backdropInput','backdropPreview','backdropLoading','backdropPlaceholder','clearBackdrop','backdrop');
+
+        // Collect form data
+        function collectFormData() {
+            return {
+                created_at:
+                    document.querySelector('[name="created_at"]')?.value || '',
+
+                updated_at:
+                    document.querySelector('[name="updated_at"]')?.value || '',
+
+                meta: {
+                    title: document.getElementById('titleInput')?.value || '',
+                    original_name: document.getElementById('originalName')?.value || '',
+                    story: tinymce.activeEditor?.getContent() || '',
+                    genres: Array.from(document.querySelectorAll('.genre-checkbox:checked')).map(cb => cb.value),
+                    tags: Array.from(document.querySelectorAll('#tagsContainer span')).map(s => s.textContent.replace('×','').trim()).filter(Boolean),
+                    cast: Array.from(document.querySelectorAll('#castContainer span')).map(s => s.textContent.replace('×','').trim()).filter(Boolean),
+                    status: document.getElementById('statusSelect')?.value || 'Returning Series',
+                    running_time: document.getElementById('runtimeInput')?.value ? document.getElementById('runtimeInput').value + 'min' : '',
+                    year: document.getElementById('yearInput')?.value || '',
+                    languages: document.getElementById('languagesInput')?.value || '',
+                    rating: parseFloat(document.getElementById('ratingInput')?.value) || 0
+                },
+
+                trailer: document.getElementById('trailerInput')?.value || '',
+
+                images: {
+                    poster: document.getElementById('posterInput')?.value || '',
+                    backdrop: document.getElementById('backdropInput')?.value || ''
+                },
+
+                tmdb_id: tmdbIdInput?.value.trim() || ''
+            };
+        }
+
+        // Update series
+        async function updateSeries() {
+            const data = collectFormData();
+            try {
+                let url, method;
+                if(seriesId && seriesId !== 'undefined' && seriesId !== '') { url = `/editor/${seriesId}`; method = 'PATCH'; }
+                else { url = '/editor/save'; method = 'POST'; }
+                const res = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+                const result = await res.json();
+                if(result.success) { alert('Series updated successfully!'); if(result.id && !seriesId) window.location.href = `/editor/${result.id}`; else location.reload(); }
+                else alert('Failed: ' + (result.error || 'Unknown error'));
+            } catch(err) { alert('Error: ' + err.message); }
+        }
+
+        // Delete series
+        async function deleteSeries() { if(!seriesId) return; if(confirm('Permanently delete this series? This cannot be undone.')) { try { const res = await fetch(`/editor/${seriesId}`, { method:'DELETE' }); const result = await res.json(); if(result.success) { alert('Series deleted.'); window.location.href = '/dashboard'; } else alert('Delete failed.'); } catch(e) { alert('Error: '+e.message); } } }
+
+        // Permalink edit
+        const permalinkModal = document.getElementById('permalinkModal');
+        const editPermalinkBtn = document.getElementById('editPermalinkBtn');
+        const savePermalinkBtn = document.getElementById('savePermalink');
+        const cancelPermalinkBtn = document.getElementById('cancelPermalink');
+        const permalinklug = document.getElementById('permalinklug');
+        const slugPreview = document.getElementById('slugPreview');
+        if(editPermalinkBtn) {
+            editPermalinkBtn.addEventListener('click', () => {
+                const currentUrl = document.getElementById('permalinkDisplay')?.innerText || '';
+                const slugMatch = currentUrl.match(/\/series\/(.+?)\/?$/);
+                const currentSlug = slugMatch ? slugMatch[1] : '';
+                if(permalinklug) { permalinklug.value = currentSlug; if(slugPreview) slugPreview.innerText = currentSlug; }
+                permalinkModal?.classList.remove('hidden');
+            });
+            if(permalinklug) permalinklug.addEventListener('input', () => { if(slugPreview) slugPreview.innerText = permalinklug.value; });
+            if(savePermalinkBtn) savePermalinkBtn.addEventListener('click', async () => { if(!seriesId) return alert('Save series first'); const slug = permalinklug.value.trim(); if(!slug) return alert('Slug required'); try { const res = await fetch(`/editor/${seriesId}/permalink`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ slug }) }); const result = await res.json(); if(result.success) { document.getElementById('permalinkDisplay').innerText = result.url + '/'; alert('Permalink updated'); permalinkModal.classList.add('hidden'); } else alert('Failed: '+result.error); } catch(e) { alert(e.message); } });
+            if(cancelPermalinkBtn) cancelPermalinkBtn.addEventListener('click', () => permalinkModal.classList.add('hidden'));
+        }
+
+        // Quick link with Range + Overwrite feature
+        const quickModal = document.getElementById('quicklinkModal');
+        document.getElementById('quicklinkBtn')?.addEventListener('click', () => quickModal?.classList.remove('hidden'));
+        document.getElementById('closeQuicklinkModal')?.addEventListener('click', () => quickModal?.classList.add('hidden'));
+        document.getElementById('cancelQuicklink')?.addEventListener('click', () => quickModal?.classList.add('hidden'));
+
+        document.getElementById('saveQuicklink')?.addEventListener('click', async () => {
+            if (!seriesId) return alert('Save series first');
+            const season = Number(document.getElementById('quicklinkeason').value);
+            const startEp = Number(document.getElementById('quicklinktartEpisode').value);
+            const endEp = Number(document.getElementById('quickLinkEndEpisode').value);
+            const seasonValue = document.getElementById('quicklinkeason').value;
+            if (seasonValue === '') return alert('Please select season');
+            if (!startEp || !endEp) return alert('Enter episodes');
+            const type = document.getElementById('quickLinkType').value;
+            const language = document.getElementById('quickLinkLanguage').value;
+            const quality = document.getElementById('quickLinkQuality').value;
+            const overwrite = document.getElementById('overwriteLinksCheckbox')?.checked || false;
+            const groups = document.getElementById('quicklinkTextarea').value.trim().split(/\n\s*\n/).map(block => block.split('\n').map(x => x.trim()).filter(Boolean)).filter(x => x.length);
+            const totalEpisodesNeeded = endEp - startEp + 1;
+            if (groups.length < totalEpisodesNeeded) return alert(`${totalEpisodesNeeded} groups required`);
+            let successCount = 0;
+            try {
+                for (let i = 0; i < totalEpisodesNeeded; i++) {
+                    const episodeNum = startEp + i;
+                    const oldEp = seriesData?.seasons?.find(s => Number(s.season) === season)?.episodes?.find(e => Number(e.episode) === episodeNum);
+                    const sources = groups[i].map(url => ({ url, type, language, quality }));
+                    const permalink = oldEp?.link || `/episode/${(seriesData?.url || '/series/untitled').replace('/series/', '').replace(/\//g, '')}-${season}x${episodeNum}/`;
+                    const customTitle = oldEp?.title || `${seriesData?.meta?.title || 'Episode'} ${season}x${episodeNum}`;
+                    const customImage = oldEp?.image || "";
+                    const res = await fetch(`/editor/${seriesId}/episodes`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type':'application/json' },
+                        body: JSON.stringify({ season, episode: episodeNum, title: customTitle, image: customImage, link: permalink, sources, overwrite })
+                    });
+                    const result = await res.json();
+                    if (result.success) successCount++;
+                }
+                alert(`Saved ${successCount}/${totalEpisodesNeeded} (Overwrite: ${overwrite ? 'ON' : 'OFF'})`);
+                quickModal.classList.add('hidden');
+                document.getElementById('quicklinkTextarea').value = '';
+                Toastify({
+                text: `Saved ${successCount}/${totalEpisodesNeeded} Links`,
+                duration: 3000,
+                gravity: "top",
+                position: "right"
+                }).showToast();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Add Season Modal
+        const addSeasonModal = document.getElementById('addSeasonModal');
+        document.getElementById('addSeasonBtn')?.addEventListener('click', () => addSeasonModal?.classList.remove('hidden'));
+        document.getElementById('cancelAddSeason')?.addEventListener('click', () => addSeasonModal?.classList.add('hidden'));
+        document.getElementById('saveAddSeason')?.addEventListener('click', async () => {
+
+        const seasonNum = parseInt(document.getElementById('newSeasonNumber').value);
+
+        const startEp = parseInt(document.getElementById('episodeStart').value);
+        const endEp   = parseInt(document.getElementById('episodeEnd').value);
+
+        if (isNaN(seasonNum) || seasonNum < 0) {
+            return alert('Enter valid season number');
+        }
+
+        if (!startEp || !endEp || endEp < startEp) {
+            return alert('Invalid episode range');
+        }
+
+        const totalEpisodes = (endEp - startEp) + 1;
+        
+            if (isNaN(seasonNum) || seasonNum < 0) return alert('Please enter a valid season number');
+            if (!seriesId) return alert('Series ID missing');
+            try {
+                const res = await fetch(`/editor/${seriesId}/seasons`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ season: seasonNum, total_episodes: totalEpisodes })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    alert(`Season ${seasonNum} added successfully!`);
+                    addSeasonModal.classList.add('hidden');
+                    location.reload();
+                } else {
+                    alert('Failed: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        });
+        document.getElementById('immediateBtn')?.addEventListener(
+            'click',
+            async () => {
+
+                const now = new Date().toISOString();
+
+                const createdInput =
+                    document.querySelector(
+                        '[name="created_at"]'
+                    );
+
+                const updatedInput =
+                    document.querySelector(
+                        '[name="updated_at"]'
+                    );
+
+                if (createdInput) {
+                    createdInput.value = now;
+                }
+
+                if (updatedInput) {
+                    updatedInput.value = now;
+                }
+
+                await updateSeries();
+            }
+        );
+        // Delete Season Modal
+        const deleteSeasonModal = document.getElementById('deleteSeasonModal');
+        const deleteSeasonSelect = document.getElementById('deleteSeasonSelect');
+        document.getElementById('deleteSeasonBtn')?.addEventListener('click', () => {
+            if (!seriesData?.seasons?.length) {
+                alert('No seasons available to delete.');
+                return;
+            }
+            deleteSeasonModal?.classList.remove('hidden');
+        });
+        document.getElementById('cancelDeleteSeason')?.addEventListener('click', () => deleteSeasonModal?.classList.add('hidden'));
+        document.getElementById('confirmDeleteSeason')?.addEventListener('click', async () => {
+
+            const seasonNum = Number(
+                document.getElementById('deleteSeasonSelect').value
+            );
+
+            if (isNaN(seasonNum) || seasonNum < 0) {
+                return alert('Please select season');
+            }
+
+            if (!seriesId) {
+                return alert('Series ID missing');
+            }
+
+            const yes = confirm(
+                `Delete Season ${seasonNum} ? All episodes will be removed.`
+            );
+
+            if (!yes) return;
+
+            try {
+
+                const res = await fetch(
+                    `/editor/${seriesId}/seasons/${seasonNum}`,
+                    {
+                        method: 'DELETE'
+                    }
+                );
+
+                const result = await res.json();
+
+                console.log(result);
+
+                if (result.success) {
+
+                    alert(result.message || 'Deleted');
+
+                    deleteSeasonModal.classList.add('hidden');
+
+                    location.reload();
+
+                } else {
+
+                    alert(result.error || 'Delete failed');
+
+                }
+
+            } catch (err) {
+
+                alert(err.message);
+
+            }
+
+        });
+
+        // Fetch TMDB Episode Images + KEEP CUSTOM SEASONS
+        document.getElementById('fetchTmdbImagesBtn')?.addEventListener('click', async () => {
+
+            if (!seriesId) return alert('Save series first');
+
+            const tmdbId = tmdbIdInput?.value.trim();
+            if (!tmdbId) return alert('Please enter TMDB ID');
+
+            const btn = document.getElementById('fetchTmdbImagesBtn');
+            const old = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = 'Fetching TMDB...';
+
+            try {
+
+                const res = await fetch(`/tmdb/${tmdbId}/full`);
+                const result = await res.json();
+
+                const data = result.data || result;
+
+                if (!data?.tmdb_id) {
+                    return alert('TMDB fetch failed');
+                }
+
+                /* =====================================
+                KEEP OLD CUSTOM SEASONS
+                ===================================== */
+
+                const oldSeasons =
+                    seriesData?.seasons || [];
+
+                const tmdbSeasons =
+                    data?.seasons || [];
+
+                const mergedSeasons = [...oldSeasons];
+
+                for (const tmdbSeason of tmdbSeasons) {
+
+                    const exists = mergedSeasons.find(
+                        s =>
+                        Number(s.season) ===
+                        Number(tmdbSeason.season)
+                    );
+
+                    if (!exists) {
+                        mergedSeasons.push({
+                            season: Number(tmdbSeason.season),
+                            total_episodes:
+                                Number(tmdbSeason.total_episodes) || 0,
+                            episodes: []
+                        });
+                    }
+                }
+
+                mergedSeasons.sort(
+                    (a,b) =>
+                    Number(a.season) -
+                    Number(b.season)
+                );
+
+                /* =====================================
+                UPDATE SERIES ONLY
+                ===================================== */
+
+                btn.innerHTML = 'Updating Series...';
+
+                const payload = {
+                    tmdb_id: tmdbId,
+
+                    trailer:
+                        document.getElementById('trailerInput')?.value?.trim() ||
+                        data.trailer ||
+                        '',
+
+                    images: {
+                        poster:
+                            document.getElementById('posterInput')?.value?.trim() ||
+                            data.images?.poster ||
+                            '',
+
+                        backdrop:
+                            document.getElementById('backdropInput')?.value?.trim() ||
+                            data.images?.backdrop ||
+                            ''
+                    },
+
+                    meta: {
+                        story:
+                            tinymce.activeEditor?.getContent()?.trim() ||
+                            data.meta?.story ||
+                            '',
+
+                        cast:
+                            data.meta?.cast || [],
+
+                        year:
+                            data.meta?.year || '',
+
+                        status:
+                            document.getElementById('statusSelect')?.value ||
+                            data.meta?.status ||
+                            '',
+
+                        running_time:
+                            document.getElementById('runtimeInput')?.value
+                                ? document.getElementById('runtimeInput').value + 'min'
+                                : (data.meta?.running_time || ''),
+
+                        rating:
+                            parseFloat(
+                                document.getElementById('ratingInput')?.value
+                            ) ||
+                            data.meta?.rating ||
+                            0
+                    },
+
+                    seasons: mergedSeasons,
+                    
+                };
+
+                const saveRes = await fetch(
+                    `/editor/${seriesId}`,
+                    {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type':'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const saveResult = await saveRes.json();
+
+                if (!saveResult.success) {
+                    return alert(
+                        saveResult.error ||
+                        'Series update failed'
+                    );
+                }
+
+                /* =====================================
+                EPISODE SYNC
+                ===================================== */
+
+                btn.innerHTML = 'Syncing Episodes...';
+
+                let updated = 0;
+
+                for (const season of tmdbSeasons) {
+
+                    for (const ep of (season.episodes || [])) {
+
+                        const oldEp =
+                            oldSeasons
+                            ?.find(s =>
+                                Number(s.season) === Number(season.season)
+                            )
+                            ?.episodes
+                            ?.find(e =>
+                                Number(e.episode) === Number(ep.episode)
+                            );
+
+                        const epPayload = {
+                            season: Number(season.season),
+                            episode: Number(ep.episode),
+
+                            title:
+                                ep.title ||
+                                `Episode ${ep.episode}`,
+
+                            image:
+                                ep.image || "",
+
+                            link:
+                                oldEp?.link ||
+                                ep.link ||
+                                ep.links ||
+                                "",
+
+                            sources:
+                                oldEp?.sources || []
+                        };
+
+                        const epRes = await fetch(
+                            `/editor/${seriesId}/episodes`,
+                            {
+                                method:'PATCH',
+                                headers:{
+                                    'Content-Type':'application/json'
+                                },
+                                body: JSON.stringify(epPayload)
+                            }
+                        );
+
+                        const epResult =
+                            await epRes.json();
+
+                        if (epResult.success) {
+                            updated++;
+                        }
+                    }
+                }
+
+                alert(
+                    `TMDB synced successfully (${updated} episodes)`
+                );
+
+                location.reload();
+
+            } catch (err) {
+
+                alert(err.message);
+
+            } finally {
+
+                btn.disabled = false;
+                btn.innerHTML = old;
+
+            }
+
+        });
+                    
+        // Tags & Cast
+        function addTag(text, containerId) { if(!text) return; const container = document.getElementById(containerId); if(!container) return; const span = document.createElement('span'); span.className = 'bg-gray-800 text-indigo-300 text-xs px-2 py-1 rounded-full flex items-center gap-1'; span.innerHTML = `${text} <button class="hover:text-rose-400 remove-item">×</button>`; span.querySelector('button').addEventListener('click', () => span.remove()); container.appendChild(span); }
+        document.getElementById('addTagBtn')?.addEventListener('click', () => { const inp = document.getElementById('tagInput'); if(inp?.value.trim()) { addTag(inp.value.trim(), 'tagsContainer'); inp.value = ''; } });
+        document.getElementById('addCastBtn')?.addEventListener('click', () => { const inp = document.getElementById('castInput'); if(inp?.value.trim()) { addTag(inp.value.trim(), 'castContainer'); inp.value = ''; } });
+        document.getElementById('tagInput')?.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('addTagBtn')?.click(); } });
+        document.getElementById('castInput')?.addEventListener('keypress', e => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('addCastBtn')?.click(); } });
+        document.querySelectorAll('.tag-remove, .cast-remove').forEach(btn => { btn.addEventListener('click', e => e.target.closest('span').remove()); });
+
+        // Buttons
+        document.getElementById('updateBtn')?.addEventListener('click', updateSeries);
+        document.getElementById('deleteBtn')?.addEventListener('click', deleteSeries);
+        document.getElementById('viewEpisodesBtn')?.addEventListener('click', () => { if(seriesId) window.open(`/edit/${seriesId}/episodes`, '_blank', 'noopener,noreferrer'); else alert('Save series first'); });
+        document.getElementById('manageEpisodesBtn')?.addEventListener('click', () => { if(seriesId) window.open(`/edit/${seriesId}/episodes`, '_blank', 'noopener,noreferrer'); else alert('Save series first'); });
+
+        // Add new genre
+        document.getElementById("addNewGenreBtn")?.addEventListener("click", async () => { const name = prompt("Enter new category name:"); if(!name?.trim()) return; try { const res = await fetch("/editor/genres", { method:"POST", headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: name.trim() }) }); const result = await res.json(); if(result.success) location.reload(); else alert(result.error || "Failed"); } catch(e) { alert("Failed to add category"); } });
+
+        // Header datetime
+        function updateHeaderDateTime() { const now = new Date(); const hours = now.getHours(); const greeting = document.getElementById('greeting'); if(greeting) greeting.innerText = hours<12 ? 'Good Morning' : hours<18 ? 'Good Afternoon' : 'Good Evening'; const dt = document.getElementById('currentDateTime'); if(dt) dt.innerText = now.toLocaleString(); }
+        updateHeaderDateTime(); setInterval(updateHeaderDateTime, 1000);
+
+        // Mobile sidebar
+        const sidebar = document.getElementById('sidebar'), overlay = document.getElementById('sidebarOverlay');
+        document.getElementById('menuToggle')?.addEventListener('click', () => { sidebar.classList.remove('sidebar-collapsed'); overlay.classList.remove('hidden'); });
+        document.getElementById('closeSidebarMobile')?.addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+        if(overlay) overlay.addEventListener('click', () => { sidebar.classList.add('sidebar-collapsed'); overlay.classList.add('hidden'); });
+        if(window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+        
+ 
+    })();
+</script>
+
+     
+</body>
+</html>

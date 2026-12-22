@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AnimeFlow · Horizontal Day Slider + Next/Prev Buttons</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Swiper CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: #05020c;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            padding: 20px 12px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 540px;
+            background: #0a061a;
+            border: 1px solid #1f1640;
+            border-radius: 28px;
+            padding: 20px 18px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        /* ===== HEADER ===== */
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #0e0a25, #140e34);
+            border: 1px solid #23194c;
+            border-radius: 22px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .back-btn { font-size: 1.2rem; color: #a5a1b8; cursor: pointer; transition: 0.2s; }
+        .back-btn:hover { color: #5185ff; }
+        .title-group h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; }
+        .subtitle { font-size: 0.62rem; color: #7f7a99; margin-top: 4px; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .clock-icon { color: #3b2d75; font-size: 1.5rem; }
+        .avatar { width: 62px; }
+
+        /* ===== NOTICE ===== */
+        .notice-box {
+            background: rgba(223, 66, 173, 0.05);
+            border: 1px solid #3c153b;
+            border-radius: 18px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .notice-left { display: flex; align-items: center; gap: 10px; }
+        .info-icon {
+    
+            color: white;
+            width: 24px;
+            height: 24px;
+            
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .notice-box p { font-size: 0.7rem; color: #b5b0d0; line-height: 1.4; }
+        .notice-cal-icon { color: #3c153b; font-size: 1.8rem; }
+        .highlight-blue { color: #5185ff; }
+        .highlight-pink { color: #df42ad; font-weight: 600; }
+
+        /* ===== SWIPER + NEXT/PREV BUTTONS ===== */
+        .day-slider-wrapper {
+            position: relative;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 60px;
+            padding: 6px 0;
+        }
+        .days-swiper {
+            flex: 1;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+        .days-swiper .swiper-slide {
+            width: auto !important;
+        }
+        .day-btn {
+            background: #110b29;
+            border: 1px solid #2a1f4a;
+            color: #c0bbe3;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            transition: 0.2s;
+            backdrop-filter: blur(2px);
+        }
+        .day-btn i { font-size: 0.85rem; }
+        .day-btn.active {
+            background: linear-gradient(135deg, #2e5eff, #a61eff);
+            border: none;
+            color: white;
+            box-shadow: 0 6px 14px rgba(46, 94, 255, 0.5);
+            transform: scale(1.02);
+        }
+        /* custom navigation arrows */
+        .swiper-nav-btn {
+            background: #16102e;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+            border: 1px solid #3a2a6e;
+            flex-shrink: 0;
+            font-size: 1rem;
+        }
+        .swiper-nav-btn:hover {
+            background: #2e1f5e;
+            border-color: #5185ff;
+        }
+        @media (max-width: 480px) {
+            .day-btn { padding: 7px 16px; font-size: 0.7rem; }
+            .swiper-nav-btn { width: 32px; height: 32px; }
+        }
+
+        /* ===== SCHEDULE SECTION ===== */
+        .schedule-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #1f1640;
+            padding-bottom: 10px;
+        }
+        .section-clock { font-size: 1.4rem; color: #5185ff; }
+        .schedule-title h2 { font-size: 1.25rem; font-weight: 700; }
+
+        .timeline-container {
+            position: relative;
+            padding-left: 32px;
+            margin-bottom: 28px;
+        }
+        .timeline-line {
+            position: absolute;
+            left: 8px;
+            top: 12px;
+            bottom: 20px;
+            width: 2.5px;
+            background: linear-gradient(to bottom, #2e5eff, #a61eff, #df42ad);
+            border-radius: 4px;
+        }
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .schedule-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -28px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: white;
+            outline: 3px solid rgba(255, 255, 255, 0.15);
+        }
+        .blue-dot { background: #00f0ff; box-shadow: 0 0 8px #00c8ff; }
+        .purple-dot { background: #d000ff; box-shadow: 0 0 8px #d000ff; }
+        .pink-dot { background: #ff4d9e; box-shadow: 0 0 8px #ff4d9e; }
+
+        .card-time {
+            width: 70px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .card-time h3 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #b3e4ff, #8cbbff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .card-time p { font-size: 0.65rem; color: #8f89b3; font-weight: 600; }
+
+        .card-content {
+            flex-grow: 1;
+            border: 1px solid #2c214f;
+            border-radius: 20px;
+            min-height: 80px;
+            background-size: cover;
+            background-position: center 30%;
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+        }
+        .card-info h4 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 6px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        .badge {
+            font-size: 0.55rem;
+            font-weight: 800;
+            color: #ffb3f0;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 10px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .badge i { font-size: 0.55rem; color: #ffdd77; }
+
+        /* FOOTER */
+        .footer-banner {
+            background: linear-gradient(135deg, rgba(14, 10, 37, 0.95), rgba(20, 14, 52, 0.95));
+            border: 1px solid #1f1640;
+            border-radius: 20px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .footer-left { display: flex; align-items: center; gap: 14px; }
+        .megaphone-icon { font-size: 1.8rem; color: #3b2d75; transform: rotate(-8deg); }
+        .footer-text h3 { font-size: 0.85rem; font-weight: 700; }
+        .footer-text p { font-size: 0.6rem; color: #a59fc7; margin-top: 4px; max-width: 220px; }
+        .footer-avatar {
+            width: 80px;
+            height: auto;
+            position: absolute;
+            right: 8px;
+            bottom: -4px;
+            opacity: 0.85;
+            border-radius: 30px;
+        }
+        @media (max-width: 460px) {
+            .container { padding: 14px; }
+            .card-time { width: 60px; }
+            .card-time h3 { font-size: 1rem; }
+            .card-info h4 { font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="main-header">
+        <div class="header-left">
+         
+            <div class="title-group">
+                <h1>SCHEDULE / <span class="highlight-blue">TIMING</span></h1>
+                <p class="subtitle">✦ Estimated Times Schedule ✦</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="clock-icon"><i class="fa-regular fa-clock"></i></div>
+            <img src="https://media.tenor.com/-P8OuVEbU7gAAAAi/jump-happy.gif" alt="Anime Avatar" class="avatar">
+        </div>
+    </header>
+
+    <div class="notice-box">
+        <div class="notice-left">
+            <div class="info-icon">!</div>
+            <p>Please note that the timings provided below are taken from internet. They <span class="highlight-pink">do not necessarily indicate the exact time</span> of indexing for each title.</p>
+        </div>
+        <i class="fa-solid fa-calendar-days notice-cal-icon"></i>
+    </div>
+
+    <!-- Swiper horizontal slider + custom next/prev buttons -->
+    <div class="day-slider-wrapper">
+        <div class="swiper-nav-btn" id="prevDayBtn"><i class="fas fa-chevron-left"></i></div>
+        <div class="swiper days-swiper swiper-initialized swiper-horizontal swiper-free-mode swiper-backface-hidden" id="daysSwiper">
+            <div class="swiper-wrapper" id="swiperDaysWrapper" aria-live="polite" style="transition-duration: 0ms; transform: translate3d(0px, 0px, 0px); transition-delay: 0ms;"><div class="swiper-slide swiper-slide-active" role="group" aria-label="1 / 7" style="margin-right: 12px;"><button class="day-btn active" data-day="monday"><i class="fa-regular fa-calendar"></i> MONDAY</button></div><div class="swiper-slide swiper-slide-next" role="group" aria-label="2 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="tuesday"><i class="fa-regular fa-calendar"></i> TUESDAY</button></div><div class="swiper-slide" role="group" aria-label="3 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="wednesday"><i class="fa-regular fa-calendar"></i> WEDNESDAY</button></div><div class="swiper-slide" role="group" aria-label="4 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="thursday"><i class="fa-regular fa-calendar"></i> THURSDAY</button></div><div class="swiper-slide" role="group" aria-label="5 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="friday"><i class="fa-regular fa-calendar"></i> FRIDAY</button></div><div class="swiper-slide" role="group" aria-label="6 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="saturday"><i class="fa-regular fa-calendar"></i> SATURDAY</button></div><div class="swiper-slide" role="group" aria-label="7 / 7" style="margin-right: 12px;"><button class="day-btn" data-day="sunday"><i class="fa-regular fa-calendar"></i> SUNDAY</button></div></div>
+        <span class="swiper-notification" aria-live="assertive" aria-atomic="true"></span></div>
+        <div class="swiper-nav-btn" id="nextDayBtn"><i class="fas fa-chevron-right"></i></div>
+    </div>
+
+    <div class="schedule-title">
+        <i class="fa-regular fa-clock section-clock"></i>
+        <h2 id="current-day-title">MONDAY <span class="highlight-blue">SCHEDULE</span></h2>
+    </div>
+
+    <div class="timeline-container">
+        <div class="timeline-line"></div>
+        <div class="schedule-list" id="scheduleList">
+                <div class="schedule-card">
+                    <div class="timeline-dot blue-dot"></div>
+                    <div class="card-time"><h3>8:30</h3><p>PM</p></div>
+                    <div class="card-content" style="background-image: linear-gradient(105deg, rgba(8,4,25,0.92) 30%, rgba(8,4,25,0.6) 80%), url('https://images.unsplash.com/photo-1541562232579-426a2bdcc952?w=500'); background-size: cover;">
+                        <div class="card-info">
+                            <h4>Attack on Titan: The Final Chapters</h4>
+                            <span class="badge"><i class="fa-solid fa-star-of-life"></i> NEW EPISODE</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="schedule-card">
+                    <div class="timeline-dot purple-dot"></div>
+                    <div class="card-time"><h3>9:30</h3><p>PM</p></div>
+                    <div class="card-content" style="background-image: linear-gradient(105deg, rgba(8,4,25,0.92) 30%, rgba(8,4,25,0.6) 80%), url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500'); background-size: cover;">
+                        <div class="card-info">
+                            <h4>Jujutsu Kaisen · Shibuya Arc</h4>
+                            <span class="badge"><i class="fa-solid fa-star-of-life"></i> PREMIERE</span>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="schedule-card">
+                    <div class="timeline-dot pink-dot"></div>
+                    <div class="card-time"><h3>10:30</h3><p>PM</p></div>
+                    <div class="card-content" style="background-image: linear-gradient(105deg, rgba(8,4,25,0.92) 30%, rgba(8,4,25,0.6) 80%), url('https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=500'); background-size: cover;">
+                        <div class="card-info">
+                            <h4>Demon Slayer: Hashira Training</h4>
+                            <span class="badge"><i class="fa-solid fa-star-of-life"></i> NEW EPISODE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <footer class="footer-banner">
+        <div class="footer-left">
+            <i class="fa-solid fa-bullhorn megaphone-icon"></i>
+            <div class="footer-text">
+                <h3>Stay Updated!</h3>
+                <p>New episodes are added soon as they are index. Keep visiting for more!</p>
+            </div>
+        </div>
+        <img src="https://media.tenor.com/MyPnF_oV1YAAAAAi/chika-thumbs-up.gif" alt="Anime character" class="footer-avatar">
+    </footer>
+</div>
+
+<!-- Swiper JS -->
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script>
+    // ---------- COMPLETE SCHEDULE DATA (MON - SUN) ----------
+    const scheduleData = {
+        monday: {
+            dayName: "MONDAY",
+            shows: [
+                { time: "8:30 PM", title: "Attack on Titan: The Final Chapters", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1541562232579-426a2bdcc952?w=500", dotType: "blue-dot" },
+                { time: "9:30 PM", title: "Jujutsu Kaisen · Shibuya Arc", badge: "PREMIERE", bgImg: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500", dotType: "purple-dot" },
+                { time: "10:30 PM", title: "Demon Slayer: Hashira Training", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=500", dotType: "pink-dot" }
+            ]
+        },
+        tuesday: {
+            dayName: "TUESDAY",
+            shows: [
+                { time: "9:00 PM", title: "With You, Our Love Will Make It Through", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500", dotType: "blue-dot" },
+                { time: "9:30 PM", title: "Fairy Tail: 100 Years Quest", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?w=500", dotType: "purple-dot" },
+                { time: "10:00 PM", title: "Naruto Shippuden · Special", badge: "RETRO RUN", bgImg: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500", dotType: "pink-dot" }
+            ]
+        },
+        wednesday: {
+            dayName: "WEDNESDAY",
+            shows: [
+                { time: "8:00 PM", title: "One Piece · Egghead Arc", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1551103782-8ab07afd45c1?w=500", dotType: "blue-dot" },
+                { time: "9:00 PM", title: "Spy x Family Season 2", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500", dotType: "purple-dot" }
+            ]
+        },
+        thursday: {
+            dayName: "THURSDAY",
+            shows: [
+                { time: "9:00 PM", title: "Chainsaw Man · Reze Arc", badge: "HOT DROP", bgImg: "https://images.unsplash.com/photo-1614289371518-722f2615943d?w=500", dotType: "blue-dot" },
+                { time: "10:00 PM", title: "My Hero Academia S7", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1560972550-aba4006f2cfc?w=500", dotType: "purple-dot" },
+                { time: "11:00 PM", title: "Tokyo Revengers · Final Arc", badge: "PREMIERE", bgImg: "https://images.unsplash.com/photo-1580477667995-2b94f01c9516?w=500", dotType: "pink-dot" }
+            ]
+        },
+        friday: {
+            dayName: "FRIDAY",
+            shows: [
+                { time: "8:30 PM", title: "Bleach: Thousand-Year Blood War", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500", dotType: "blue-dot" },
+                { time: "10:00 PM", title: "Vinland Saga · Season 2", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500", dotType: "purple-dot" }
+            ]
+        },
+        saturday: {
+            dayName: "SATURDAY",
+            shows: [
+                { time: "7:00 PM", title: "Dragon Ball Super · Super Hero", badge: "SPECIAL", bgImg: "https://images.unsplash.com/photo-1608889335941-32ac5f2041b9?w=500", dotType: "blue-dot" },
+                { time: "8:00 PM", title: "Hunter x Hunter · Chimera Ant", badge: "CLASSIC", bgImg: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=500", dotType: "purple-dot" },
+                { time: "9:00 PM", title: "Death Note · Relight", badge: "MARATHON", bgImg: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500", dotType: "pink-dot" },
+                { time: "10:00 PM", title: "Fullmetal Alchemist Brotherhood", badge: "ENCORE", bgImg: "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=500", dotType: "purple-dot" }
+            ]
+        },
+        sunday: {
+            dayName: "SUNDAY",
+            shows: [
+                { time: "8:00 PM", title: "Black Clover · Movie Special", badge: "NEW EPISODE", bgImg: "https://images.unsplash.com/photo-1608889476561-6242cfdbf622?w=500", dotType: "blue-dot" },
+                { time: "9:00 PM", title: "Haikyuu!! · Battle of Garbage Dump", badge: "PREMIERE", bgImg: "https://images.unsplash.com/photo-1541532713592-79a0317b6b77?w=500", dotType: "purple-dot" },
+                { time: "10:00 PM", title: "Your Lie in April · re-run", badge: "HEARTFELT", bgImg: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500", dotType: "pink-dot" }
+            ]
+        }
+    };
+
+    const daysOrder = [
+        { key: "monday", label: "MONDAY", icon: "fa-regular fa-calendar" },
+        { key: "tuesday", label: "TUESDAY", icon: "fa-regular fa-calendar" },
+        { key: "wednesday", label: "WEDNESDAY", icon: "fa-regular fa-calendar" },
+        { key: "thursday", label: "THURSDAY", icon: "fa-regular fa-calendar" },
+        { key: "friday", label: "FRIDAY", icon: "fa-regular fa-calendar" },
+        { key: "saturday", label: "SATURDAY", icon: "fa-regular fa-calendar" },
+        { key: "sunday", label: "SUNDAY", icon: "fa-regular fa-calendar" }
+    ];
+
+    let activeDayKey = "monday";
+    let swiperInstance = null;
+
+    // Helper: render schedule cards for given day
+    function renderSchedule(dayKey) {
+        const dayData = scheduleData[dayKey];
+        if (!dayData) return;
+        const scheduleDiv = document.getElementById("scheduleList");
+        const titleSpan = document.getElementById("current-day-title");
+        if (titleSpan) {
+            titleSpan.innerHTML = `${dayData.dayName} <span class="highlight-blue">SCHEDULE</span>`;
+        }
+        if (!dayData.shows || dayData.shows.length === 0) {
+            scheduleDiv.innerHTML = `<div style="text-align:center; padding:30px; background:#0e0922; border-radius:28px;">✨ No shows scheduled ✨</div>`;
+            return;
+        }
+        let html = "";
+        dayData.shows.forEach((show, idx) => {
+            const [timeMain, meridian] = show.time.split(" ");
+            const dotClass = show.dotType || (idx % 2 === 0 ? "blue-dot" : "purple-dot");
+            const bgStyle = `linear-gradient(105deg, rgba(8,4,25,0.92) 30%, rgba(8,4,25,0.6) 80%), url('${show.bgImg}')`;
+            html += `
+                <div class="schedule-card">
+                    <div class="timeline-dot ${dotClass}"></div>
+                    <div class="card-time"><h3>${timeMain}</h3><p>${meridian}</p></div>
+                    <div class="card-content" style="background-image: ${bgStyle}; background-size: cover;">
+                        <div class="card-info">
+                            <h4>${escapeHtml(show.title)}</h4>
+                            <span class="badge"><i class="fa-solid fa-star-of-life"></i> ${escapeHtml(show.badge)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        scheduleDiv.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m] || m));
+    }
+
+    // update active class on day buttons
+    function updateActiveButton(activeKey) {
+        const allBtns = document.querySelectorAll(".day-btn");
+        allBtns.forEach(btn => {
+            if (btn.getAttribute("data-day") === activeKey) {
+                btn.classList.add("active");
+            } else {
+                btn.classList.remove("active");
+            }
+        });
+    }
+
+    // set active day programmatically (from click or swipe)
+    function setActiveDay(dayKey, fromSwipe = false) {
+        if (activeDayKey === dayKey) return;
+        activeDayKey = dayKey;
+        updateActiveButton(activeDayKey);
+        renderSchedule(activeDayKey);
+        // if not triggered by swiper, sync swiper position
+        if (!fromSwipe && swiperInstance) {
+            const idx = daysOrder.findIndex(d => d.key === activeDayKey);
+            if (idx !== -1 && swiperInstance.activeIndex !== idx) {
+                swiperInstance.slideTo(idx, 250);
+            }
+        }
+    }
+
+    // initialize swiper with navigation
+    function initSwiper() {
+        const wrapper = document.getElementById("swiperDaysWrapper");
+        if (!wrapper) return;
+        wrapper.innerHTML = "";
+        // create day slides
+        daysOrder.forEach(day => {
+            const slide = document.createElement("div");
+            slide.className = "swiper-slide";
+            const btn = document.createElement("button");
+            btn.className = `day-btn ${activeDayKey === day.key ? "active" : ""}`;
+            btn.setAttribute("data-day", day.key);
+            btn.innerHTML = `<i class="${day.icon}"></i> ${day.label}`;
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                setActiveDay(day.key, false);
+            });
+            slide.appendChild(btn);
+            wrapper.appendChild(slide);
+        });
+
+        if (swiperInstance) swiperInstance.destroy(true, true);
+        
+        swiperInstance = new Swiper(".days-swiper", {
+            slidesPerView: "auto",
+            spaceBetween: 12,
+            freeMode: true,
+            slideToClickedSlide: false,   // we handle clicks manually
+            simulateTouch: true,
+            touchStartPreventDefault: false
+        });
+
+        // attach next/prev custom buttons
+        const prevBtn = document.getElementById("prevDayBtn");
+        const nextBtn = document.getElementById("nextDayBtn");
+        if (prevBtn && swiperInstance) {
+            prevBtn.addEventListener("click", () => swiperInstance.slidePrev());
+        }
+        if (nextBtn && swiperInstance) {
+            nextBtn.addEventListener("click", () => swiperInstance.slideNext());
+        }
+
+        // initial slide position
+        const initIndex = daysOrder.findIndex(d => d.key === activeDayKey);
+        if (initIndex !== -1) swiperInstance.slideTo(initIndex, 0);
+    }
+
+    // back button simple interaction
+    document.addEventListener("DOMContentLoaded", () => {
+        initSwiper();
+        renderSchedule("monday");
+        const backArrow = document.querySelector(".back-btn");
+        if (backArrow) {
+            backArrow.addEventListener("click", () => alert("✨ AnimeFlow | Use ◀  ▶ buttons or swipe between days! ✨"));
+        }
+    });
+</script>
+</body>
+</html>

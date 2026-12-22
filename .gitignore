@@ -1,0 +1,23 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+firebase-admin.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Archives & backups
+*.zip
+**/*.zip
+
+# Runtime / temp / user uploads
+ntxstream/delete/
+ntxstream/public/uploads/
+*.log
+.DS_Store
+Thumbs.db

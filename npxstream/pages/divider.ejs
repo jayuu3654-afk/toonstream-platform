@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+    <%- include("./components/common") %>
+    <style>
+        .folder-card {
+            transition: all 0.2s ease;
+        }
+        .folder-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.5);
+        }
+        .sidebar-collapsed { transform: translateX(-100%); }
+        @media (min-width: 768px) { .sidebar-collapsed { transform: translateX(0); } }
+    </style>
+
+ 
+
+    <main class="p-4 md:p-6">
+        <!-- simple heading -->
+        <div class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight"><%= title %></h1>
+        </div>
+
+        <!-- dynamic folder cards loop -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            <% folders.forEach(folder => { %>
+                <a href="<%= folder.link %>" class="block no-underline group">
+                    <div class="folder-card bg-gradient-to-br from-gray-900 to-gray-900/90 border border-gray-800 rounded-2xl p-6 transition-all">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-14 h-14 rounded-2xl bg-<%= folder.color %>-600/20 flex items-center justify-center">
+                                    <svg class="w-8 h-8 text-<%= folder.color %>-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="<%= folder.iconSvg %>" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-white tracking-tight"><%= folder.title %></h2>
+                                    <p class="text-sm text-gray-400 mt-0.5"><%= folder.count %></p>
+                                </div>
+                            </div>
+                            <svg class="w-6 h-6 text-gray-600 group-hover:text-<%= folder.color %>-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </div>
+                        <div class="mt-5 flex gap-2 text-xs text-gray-400">
+                            <span class="bg-gray-800/50 px-2 py-1 rounded-full"><%= folder.tag1 %></span>
+                            <span class="bg-gray-800/50 px-2 py-1 rounded-full"><%= folder.tag2 %></span>
+                        </div>
+                    </div>
+                </a>
+            <% }); %>
+        </div>
+    </main>
+
+    <!-- sidebar and mobile toggle scripts (if not already in common component) -->
+<script>
+    (function() {
+        // --- greeting & time (cosmetic only) ---
+        function updateHeader() {
+            const now = new Date();
+            const hours = now.getHours();
+            let greeting = "Good evening";
+            if (hours < 12) greeting = "Good morning";
+            else if (hours < 18) greeting = "Good afternoon";
+            document.getElementById('greeting').innerText = `${greeting}`;
+            const dateTimeEl = document.getElementById('currentDateTime');
+            if (dateTimeEl) {
+                dateTimeEl.textContent = now.toLocaleString('en-US', { 
+                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+            }
+        }
+        updateHeader();
+        setInterval(updateHeader, 1000);
+
+        // --- mobile sidebar toggle ---
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const menuToggle = document.getElementById('menuToggle');
+        const closeBtn = document.getElementById('closeSidebarMobile');
+
+        function openSidebar() {
+            sidebar.classList.remove('sidebar-collapsed');
+            overlay.classList.remove('hidden');
+        }
+        function closeSidebar() {
+            sidebar.classList.add('sidebar-collapsed');
+            overlay.classList.add('hidden');
+        }
+        if (menuToggle) menuToggle.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                sidebar.classList.remove('sidebar-collapsed');
+                overlay.classList.add('hidden');
+            } else {
+                sidebar.classList.add('sidebar-collapsed');
+            }
+        });
+        if (window.innerWidth < 768) sidebar.classList.add('sidebar-collapsed');
+    })();
+</script>
+</body>
+</html>

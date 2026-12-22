@@ -1,0 +1,192 @@
+<!-- Body -->
+<div class="bd">
+  <article class="post single">
+
+    <div class="dfxb alg-cr">
+
+      <!-- POSTER -->
+      <% if (item.images?.poster) { %>
+      <div class="post-thumbnail alg-ss">
+        <figure>
+          <img
+            loading="lazy"
+            src="<%= item.images.poster %>"
+            alt="Image <%= item.meta?.title || '' %>">
+        </figure>
+      </div>
+      <% } %>
+
+      <!-- DETAILS -->
+      <aside class="fg1">
+
+        <header class="entry-header">
+        <h1 class="entry-title">
+        <%= item.meta?.title || '' %>
+
+        <% if (
+          typeof episode !== "undefined" &&
+          episode &&
+          episode.season &&
+          episode.episode
+        ) { %>
+
+        <%= `${episode.season}x${episode.episode}` %>
+
+        <% } %>
+      </h1>
+
+          <div class="entry-meta">
+
+            <!-- GENRES -->
+            <% if (item.meta?.genres?.length) { %>
+            <span class="genres">
+              <% item.meta.genres.forEach((g, i) => { %>
+                <a href="/category/<%= g.toLowerCase().replace(/[^a-z0-9&]+/g, '-') %>/">
+                  <%= g %>
+                </a><%= i < item.meta.genres.length - 1 ? ',' : '' %>
+              <% }) %>
+            </span>
+            <% } %>
+
+            <!-- TAGS -->
+            <% if (item.meta?.tags?.length) { %>
+            <span class="tag fa-tag">
+              <% item.meta.tags.forEach((t, i) => { %>
+                <a href="/tag/<%= t.toLowerCase().replace(/[^a-z0-9&]+/g, '-') %>/">
+                  <%= t %>
+                </a><%= i < item.meta.tags.length - 1 ? ',' : '' %>
+              <% }) %>
+            </span>
+            <% } %>
+
+            <!-- META INFO -->
+            <% if (item.meta?.running_time) { %>
+              <span class="duration fa-clock far"><%= item.meta.running_time %></span>
+            <% } %>
+
+            <% if (item.meta?.year) { %>
+              <span class="year fa-calendar far"><%= item.meta.year %></span>
+            <% } %>
+
+          </div>
+        </header>
+
+        <!-- DESCRIPTION -->
+        <div class="description">
+
+          <% if (item.meta?.story) { %>
+            <%- item.meta.story %>
+          <% } %>
+           <hr>
+    <% if (typeof episode === "undefined" || !episode) { %>
+
+      <% if (item.meta?.languages) { %>
+        <p>
+          <span style="color:#ff0000;">Language:</span>
+          <%= item.meta.languages %>
+        </p>
+      <% } %>
+
+      <p>
+        <span style="color:#ff0000;">Quality:</span>
+        1080p FHD | 720p HD | 480p
+      </p>
+
+      <% if (item.meta?.running_time) { %>
+        <p>
+          <span style="color:#ff0000;">Running time:</span>
+          <%= item.meta.running_time %>
+        </p>
+      <% } %>
+
+    <% } %>
+
+        </div>
+        
+       <ul class="cast-lst dfx fwp">
+        <!-- DIRECTOR (ONLY IF EXISTS) -->
+        <% if (item.meta?.director?.length) { %>
+      
+          <li>
+            <span>Director</span>
+            <p>
+              <% item.meta.director.forEach((d, i) => { %>
+                <a href="/director/<%= d.toLowerCase().replace(/[^a-z0-9]+/g,'-') %>/">
+                  <%= d %>
+                </a><%= i < item.meta.director.length - 1 ? ',' : '' %>
+              <% }) %>
+            </p>
+          </li>
+        <% } %>
+
+        <!-- CAST -->
+        <% if (item.meta?.cast?.length) { %>
+          <li>
+            <span>Cast</span>
+            <p class="loadactor">
+              <% item.meta.cast.forEach((c, i) => { %>
+                <a href="/cast/<%= c.toLowerCase().replace(/[^a-z0-9]+/g,'-') %>/">
+                  <%= c %>
+                </a><%= i < item.meta.cast.length - 1 ? ',' : '' %>
+              <% }) %>
+            </p>
+          </li>
+        </ul>
+        <% } %>
+
+      </aside>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="dfxa jst-sb alg-cr">
+
+      <div class="vote-cn">
+        <span class="vote fa-star">
+          <span class="num">
+            <%= item.meta?.rating ? item.meta.rating.toFixed(1) : 'N/A' %>
+          </span>
+          <span>TMDB</span>
+        </span>
+      </div>
+
+      <ul class="options rw rfg1 rcl0c">
+      <% if (item.trailer) { %>
+
+      <li>
+        <button
+          class="btn lnk npd blk aa-mdl"
+          data-mdl="mdl-trailer">
+
+          <i class="fa-youtube fab"></i>
+
+          <span>Trailer</span>
+
+        </button>
+      </li>
+
+      <% } %>
+
+        <li>
+          <button
+            class="btn lnk npd blk"
+            onclick="window.open(
+              'https://www.facebook.com/sharer.php?u=<%= encodeURIComponent(item.url) %>',
+              'Facebook','width=650,height=450')">
+            <i class="fa-facebook-f fab"></i><span>Facebook</span>
+          </button>
+        </li>
+
+        <li>
+          <button
+            class="btn lnk npd blk"
+            onclick="window.open(
+              'https://twitter.com/intent/tweet?text=<%= encodeURIComponent(item.meta.title) %>&url=<%= encodeURIComponent(item.url) %>',
+              'Twitter','width=650,height=450')">
+            <i class="fa-twitter fab"></i><span>Twitter</span>
+          </button>
+        </li>
+
+      </ul>
+    </footer>
+
+  </article>

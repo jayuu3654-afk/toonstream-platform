@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en-US" prefix="og: https://ogp.me/ns#">
+   <head>
+      <title><%= title %> - <%= siteName %></title>
+       <%- include("components/meta") %>
+<style>
+   @media (max-width: 991px) {
+ .epsdsnv {
+    margin-top: -1.1rem !important;
+}}
+   </style>
+   <style>
+.ep-notice {
+    background-color: #a71e1e;
+}
+.ep-notice {
+    max-width: 100%;
+    background-color: #ce2525;
+    text-align: center;
+    padding: 10px;
+}
+p {
+    margin: 0 !important;
+}
+</style>
+<!-- jQuery (required for OwlCarousel) -->
+<script src="/public/js/jquery-3.6.0.min.js"></script>
+
+<!-- Owl Carousel JS -->
+<script src="/public/js/owl.carousel.min.js"></script>
+
+
+
+   </head>
+   <body class="wp-singular movies-template-default single single-movies postid-5879 wp-custom-logo wp-theme-torofilm side-right login-off ">
+      <div id="aa-wp" class="cont">
+       <%- include("components/header") %>
+      
+      
+       <%- include("components/details") %>
+      
+
+   <% if (adscode?.player1) { %>
+  <div class="d-flex-ch j-center">
+      <%- adscode.player1 %>
+  </div>
+  <% } %>
+ <%- include("components/notice") %>
+
+  <%- include("components/player", {
+  episode,
+  series,
+  sources,
+  prevEpisode,
+  nextEpisode,
+  prevEpisodeUrl,
+  nextEpisodeUrl,
+  currentSeason
+}) %>
+
+<%- include("components/default-notice", { defaultPlayerNotice: typeof defaultPlayerNotice !== "undefined" ? defaultPlayerNotice : null }) %>
+
+    <% if (adscode?.player2) { %>
+    <div class="d-flex-ch j-center">
+        <%- adscode.player2 %>
+    </div>
+    <% } %>
+
+
+
+     
+         
+
+      <%- include("components/episode-section", {
+      slug,
+      seasons,
+      currentSeason,
+      episodes
+      }) %>
+      <%- include("components/comment-section") %>
+
+         </br> 
+         
+         </div>
+         <div class="bghd"><img loading="lazy" class="TPostBg" src="<%= item.images.backdrop %>" alt="Background"></div>
+         <div class="bgft"><img loading="lazy" class="TPostBg" src="<%= item.images.backdrop %>" alt="Background"></div>
+         
+         
+          <%- include("components/recommended", { items: recommended }) %>
+         <!--footer.php-->
+          <%- include("components/footer") %>
+      
+      </div>
+
+
+<script>
+$(document).ready(function(){
+  const owl = $('.owl-carousel');
+
+  owl.owlCarousel({
+    loop: false,
+    margin: 8,
+    nav: true,
+    dots: true,
+    responsive: {
+      0: { items: 2 },
+      576: { items: 3 },
+      768: { items: 4 },
+      1200: { items: 6 },
+      1600: { items: 8 }
+    }
+  });
+
+  function adjustNavElements() {
+    if (window.innerWidth < 1200) {
+      $('.owl-nav').addClass('mobile-nav').removeClass('desktop-nav');
+      $('.owl-prev, .owl-next').hide(); // hide navigation buttons
+    } else {
+      $('.owl-nav').addClass('desktop-nav').removeClass('mobile-nav');
+      $('.owl-prev, .owl-next').show(); // show them back
+    }
+  }
+
+  // Initial call
+  adjustNavElements();
+
+  // On resize
+  $(window).on('resize', adjustNavElements);
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const key = "watchedEpisodes";
+    const watched = JSON.parse(localStorage.getItem(key) || "[]");
+
+    document.querySelectorAll(".post.episodes").forEach(post => {
+        const link = post.querySelector("a.lnk-blk");
+        if (!link) return;
+
+        const href = link.getAttribute("href");
+
+        if (watched.includes(href)) {
+            post.classList.add("watched");
+        }
+
+        link.addEventListener("click", () => {
+            let episodes = JSON.parse(localStorage.getItem(key) || "[]");
+
+            if (!episodes.includes(href)) {
+                episodes.push(href);
+                localStorage.setItem(key, JSON.stringify(episodes));
+            }
+        });
+    });
+});
+</script>
+
+
+
+
+   </body>
+</html>
+<div class="mdl" id="mdl-trailer">
+
+  <div class="mdl-cn anm-b">
+
+    <% if (item.trailer) { %>
+
+      <div class="video">
+        <iframe
+          width="560"
+          height="315"
+          src="<%= item.trailer %>"
+          frameborder="0"
+          allow="encrypted-media"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+    <% } %>
+
+    <button
+      class="btn lnk mdl-close aa-mdl"
+      data-mdl="mdl-trailer"
+      type="button">
+
+      <i class="fa-times"></i>
+
+    </button>
+
+  </div>
+
+  <div
+    class="mdl-ovr aa-mdl"
+    data-mdl="mdl-trailer">
+  </div>
+
+</div>
+<div class="mdl" id="mdl-favorites">
+   <div class="mdl-cn anm-b">
+   </div>
+   <div class="mdl-ovr aa-mdl" data-mdl="mdl-favorites"></div>
+</div>
